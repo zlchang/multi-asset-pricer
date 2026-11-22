@@ -74,6 +74,44 @@ public:
     return g0 * std::exp(-qG * T) * pricer::MathUtils::normCDF(d1)
          - strike * std::exp(-r * T) * pricer::MathUtils::normCDF(d2);
 }
+   static std::pair<double, double> summarizeScalar(const std::vector<double>& vals){
+	   size_t num = vals.size();
+        double mean = 0.0;
+        for (double v : vals) mean += v;
+        mean /= static_cast<double>(num);
+
+        double sq = 0.0;
+        for (double v : vals) {
+            const double diff = v - mean;
+            sq += diff * diff;
+        }
+        const double sd = std::sqrt(sq / static_cast<double>(num - 1));
+        const double se = sd / std::sqrt(static_cast<double>(num));
+        return {mean, se};
+    };
+
+    static std::pair<Eigen::VectorXd, Eigen::VectorXd>  summarizeVector(size_t d, const std::vector<Eigen::VectorXd>& vecs){
+		size_t num = vecs.size();
+		Eigen::VectorXd mean = Eigen::VectorXd::Zero(d);
+        for (const auto& v : vecs) mean += v;
+        mean /= static_cast<double>(num);
+
+        Eigen::VectorXd sq = Eigen::VectorXd::Zero(d);
+        for (const auto& v : vecs) {
+            const Eigen::VectorXd diff = v - mean;
+            sq += diff.cwiseProduct(diff);
+        }
+        Eigen::VectorXd se(d);
+        const double denom = static_cast<double>(num - 1) *
+                             static_cast<double>(num);
+        for (Eigen::Index j = 0; j < d; ++j) {
+            se[j] = std::sqrt(sq[j] / denom);
+        }
+        return {mean, se};
+    };
+
+
 };
+
 } // namespace pricer
 

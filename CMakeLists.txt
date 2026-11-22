@@ -50,6 +50,7 @@ FetchContent_MakeAvailable(Boost)
 add_library(pricer_core
     src/Process.cpp
     src/MonteCarloEngine.cpp
+	src/MonteCarloGreeks.cpp
 )
 target_include_directories(pricer_core PUBLIC include)
 target_link_libraries(pricer_core PUBLIC Eigen3::Eigen Boost::headers)
@@ -61,6 +62,7 @@ add_executable(run_tests tests/test_margrabe.cpp
 	tests/test_geometric_basket.cpp
 	tests/test_sobol_slope.cpp
 	tests/test_bridge_autocall.cpp
+	tests/test_pathwise_lrm.cpp
 )
 target_link_libraries(run_tests PRIVATE pricer_core GTest::gtest_main)
 

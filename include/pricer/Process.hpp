@@ -23,7 +23,9 @@ public:
 
     size_t numAssets() const { return numAssets_; }
     const Eigen::VectorXd& initialSpots() const { return params_.spots; }
-
+	const Eigen::VectorXd& get_vols() const { return params_.vols;}
+	const Eigen::MatrixXd& get_corr() const { return params_.corr;}
+	const Eigen::MatrixXd& get_choleskyL() const { return choleskyL_;}
     // Evolves state S_t to S_{t+dt} given independent standard normal vector Z
     void evolveStep(Eigen::VectorXd& currentSpots, double dt, const Eigen::VectorXd& Z) const;
 	void evolveStep_dW(Eigen::VectorXd& currentSpots, double dt, const Eigen::VectorXd& dW) const;

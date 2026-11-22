@@ -16,6 +16,14 @@ public:
     virtual double operator()(const Eigen::VectorXd& terminalSpots) const = 0;
 	virtual double evaluate(const PathMatrix& path, const Eigen::VectorXd& initialSpots) const = 0;
 };
+// Interface for payoffs that support pathwise partial derivatives w.r.t. terminal spots S_T
+class DifferentiablePayoff : public Payoff {
+public:
+    virtual ~DifferentiablePayoff() = default;
+    //virtual double value(const Eigen::VectorXd& spots) const = 0;
+    // Fills gradSpots[j] = d(Payoff)/d(spots[j])
+    virtual void spotGradient(const Eigen::VectorXd& spots, Eigen::VectorXd& gradSpots) const = 0;
+};
 
 // Exchange Option: max(S_1(T) - S_2(T), 0)
 class MargrabeExchangePayoff : public Payoff {
@@ -50,23 +58,40 @@ public:
 	double evaluate(const PathMatrix& path, const Eigen::VectorXd& initialSpots) const override { return operator()(path.back());};
 };
 
-class GeometricBasketCallPayoff : public Payoff {
+class GeometricBasketCallPayoff : public DifferentiablePayoff {
 private:
     double strike_;
-
+    static double geometricMean(const Eigen::VectorXd& spots) {
+        const Eigen::Index d = spots.size();
+        double logSum = 0.0;
+        for (Eigen::Index j = 0; j < d; ++j) {
+            logSum += std::log(spots[j]);
+        }
+        return std::exp(logSum / static_cast<double>(d));
+    }
 public:
     explicit GeometricBasketCallPayoff(double strike) : strike_(strike) {}
 
     double operator()(const Eigen::VectorXd& terminalSpots) const override {
-        const size_t n = static_cast<size_t>(terminalSpots.size());
-        double logSum = 0.0;
-        for (size_t i = 0; i < n; ++i) {
-            logSum += std::log(terminalSpots[i]);
-        }
-        double geomMean = std::exp(logSum / static_cast<double>(n));
+        double geomMean = geometricMean(terminalSpots);
         return std::max(geomMean - strike_, 0.0);
     }
-	double evaluate(const PathMatrix& path, const Eigen::VectorXd& initialSpots) const override { return operator()(path.back());};
+	double evaluate(const PathMatrix& path, const Eigen::VectorXd& initialSpots) const override { 
+		return operator()(path.back());
+	}
+	void spotGradient(const Eigen::VectorXd& spots, Eigen::VectorXd& gradSpots) const override {
+		const Eigen::Index d = spots.size();
+        gradSpots.resize(d);
+        gradSpots.setZero();
+
+        const double g = geometricMean(spots);
+        if (g > strike_ && g > 0.0) {
+            const double coeff = g / (static_cast<double>(d));
+            for (Eigen::Index j = 0; j < d; ++j) {
+                gradSpots[j] = coeff / spots[j];
+            }
+        }
+    }
 };
 
 class WorstOfAutocallablePayoff : public Payoff {

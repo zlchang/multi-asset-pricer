@@ -14,7 +14,8 @@ struct MCResult {
 };
 
 class MonteCarloEngine {
-private:
+//private:
+protected:
     const MultivariateGBM& process_;
     size_t numPaths_;
     size_t numSteps_;
