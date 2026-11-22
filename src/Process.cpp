@@ -24,5 +24,19 @@ void MultivariateGBM::evolveStep(Eigen::VectorXd& currentSpots, double dt, const
         currentSpots[i] *= std::exp(drift + diffusion);
     }
 }
+void MultivariateGBM::evolveStep_dW(Eigen::VectorXd& currentSpots, double dt, const Eigen::VectorXd& dW) const {
+    Eigen::VectorXd correlated_dW = choleskyL_ * dW;
+
+    for (size_t i = 0; i < numAssets_; ++i) {
+        double r = params_.rates[i];
+        double q = params_.dividends[i];
+        double sigma = params_.vols[i];
+
+        double drift = (r - q - 0.5 * sigma * sigma) * dt;
+        double diffusion = sigma * correlated_dW[i];
+        currentSpots[i] *= std::exp(drift + diffusion);
+    }
+}
+
 
 } // namespace pricer

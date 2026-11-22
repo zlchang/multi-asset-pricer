@@ -26,6 +26,7 @@ public:
 
     // Evolves state S_t to S_{t+dt} given independent standard normal vector Z
     void evolveStep(Eigen::VectorXd& currentSpots, double dt, const Eigen::VectorXd& Z) const;
+	void evolveStep_dW(Eigen::VectorXd& currentSpots, double dt, const Eigen::VectorXd& dW) const;
 };
 
 } // namespace pricer

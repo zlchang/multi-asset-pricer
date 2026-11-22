@@ -1,0 +1,7 @@
+# Operating system files
+
+# Dependencies and build outputs
+build/
+.codelite/
+Testing/
+# Environment variables and logs

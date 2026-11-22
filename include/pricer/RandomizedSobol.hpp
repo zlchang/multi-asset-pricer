@@ -19,10 +19,6 @@ public:
     }
 	explicit SobolEngine(size_t dim, uint64_t seed) : dim_(dim), engine_(dim), rng_(seed), dist_(0., 1.0), 
 	shiftU_(dim, 0.), scratchU_(dim, 0.){
-		for (size_t j = 0; j < dim_; ++j) {
-			shiftU_[j] = dist_(rng_);
-			//printf("shift=%lf\n", shiftU_[j]);
-		}
     }
 	size_t dimension() const noexcept { return dim_; }
 
@@ -34,7 +30,7 @@ public:
 			shiftU_[j] = dist_(rng_);
 			//printf("shift=%lf\n", shiftU_[j]);
 		}
-		reset();
+		//reset();
 	}
 
     // Writes dim_ uniform values in [0, 1) into out
@@ -64,10 +60,6 @@ public:
             out[j] = MathUtils::inverseNormCDF(scratchU_[j]);
         }
 	}
-
-	//void applyDigitalShift(const std::vector<double>& sobolU, const std::vector<double>& shift, std::vector<double>& outU) {
-
-
 
 private:
     size_t dim_;

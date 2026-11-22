@@ -1,6 +1,7 @@
 // src/MonteCarloEngine.cpp
 #include "pricer/MonteCarloEngine.hpp"
 #include "pricer/RandomizedSobol.hpp"
+#include "pricer/BrownianBridge.hpp"
 #include <future>
 #include <random>
 #include <cmath>
@@ -167,7 +168,7 @@ MCResult MonteCarloEngine::priceSobol(const Payoff& payoff,
 	if(numPaths_ < nproc)
 		nproc = numPaths_;
 	if(nproc == 0) nproc = 2;
-	//nproc = 1;
+
 	const size_t numPathProc = numPaths_ / nproc;
 	const size_t numPathRemn = numPaths_ % nproc;
 	//printf("nproc=%zu, numPathProc=%zu\n", nproc, numPathProc);
@@ -220,10 +221,10 @@ MCResult MonteCarloEngine::priceSobol(const Payoff& payoff,
 				spot1 = process_.initialSpots();
 				spot2 = process_.initialSpots();
 				for (size_t step = 0; step < numObs; ++step) {
-					size_t offset = step * nAssets;
 					// Generate standard normal increments
 					for (size_t i = 0; i < nAssets; ++i) {
-						Z[i] = normalPoint[offset+i];
+						//Z[i] = normalPoint[step*nAssets+i];
+						Z[i] = normalPoint[i*numObs+step];
 					}
 					//if(p < 5){
 						//printf("%lf %lf %lf\n", Z[0], Z[1], Z[2]);
@@ -239,6 +240,117 @@ MCResult MonteCarloEngine::priceSobol(const Payoff& payoff,
 				double avgPayoff = 0.5 * (pay1 + pay2);
 			
 				double discountedPayoff = discountFactor * avgPayoff;
+				lSumPayoffs += discountedPayoff;
+				lSumSquaredPayoffs += discountedPayoff * discountedPayoff;
+			}
+		}
+		return std::pair<double, double>{lSumPayoffs, lSumSquaredPayoffs};	
+    };
+	std::vector<std::future<std::pair<double, double>>> futures;
+	futures.reserve(nproc);
+	for(size_t i = 0; i < nproc; i++){
+		size_t nps = numPathProc + (i < numPathRemn ? 1:0);
+		futures.push_back(std::async(std::launch::async, run, seed_+i, nps));
+	}
+	for(auto &fut: futures){
+		auto [lSum, lSumSquared] = fut.get();
+		sumPayoffs += lSum;
+		sumSquaredPayoffs += lSumSquared;
+	}
+    double mean = sumPayoffs / static_cast<double>(numPaths_);
+    double variance = (sumSquaredPayoffs / static_cast<double>(numPaths_)) - (mean * mean);
+    double stdError = std::sqrt(variance / static_cast<double>(numPaths_));
+
+    return {mean, stdError};
+}
+MCResult MonteCarloEngine::priceBBridge(const Payoff& payoff, 
+                                              const std::vector<double>& obsTimes, 
+                                              double riskFreeRate) const {
+	size_t nproc = std::thread::hardware_concurrency();
+	if(numPaths_ < nproc)
+		nproc = numPaths_;
+	if(nproc == 0) nproc = 2;
+	
+	const size_t numPathProc = numPaths_ / nproc;
+	const size_t numPathRemn = numPaths_ % nproc;
+	//printf("nproc=%zu, numPathProc=%zu\n", nproc, numPathProc);
+	// Create a seed sequence from the master seed
+    //std::seed_seq seq{seed_};
+	//std::vector<unsigned int> thread_seeds(nproc);
+    //seq.generate(thread_seeds.begin(), thread_seeds.end());
+
+    const size_t nAssets = process_.numAssets();
+    const size_t numObs = obsTimes.size();
+    const double discountFactor = std::exp(-riskFreeRate * obsTimes.back());
+	
+	size_t dim = nAssets*numObs;
+
+    double sumPayoffs = 0.0;
+    double sumSquaredPayoffs = 0.0;
+    //size_t totalPathsSimulated = numPaths_ * 2; // 2x due to antithetic pairing
+
+	auto run = [&](unsigned int seed, int npaths)->std::pair<double, double>{ 
+		// Allocate storage for paths: path[0] = S_0, path[1] = S(t_1), etc.
+		PathMatrix path1(numObs + 1);
+		PathMatrix path2(numObs + 1); // For antithetic variates
+		for (auto& p : path1) p.resize(nAssets);
+		for (auto& p : path2) p.resize(nAssets);
+
+		SobolEngine sobol(dim, seed);
+		std::vector<double> normalPoint(dim, 0.0);
+		
+		const int nreps = 1u << 3;
+		const int nri = npaths/nreps;
+		const int nrr = npaths%nreps;
+		std::vector<size_t> rpaths(nreps);
+		for(size_t i = 0; i < nreps; i++){
+			rpaths[i] = nri + (i < nrr ? 1 : 0);
+		}
+
+		BrownianBridge bbridge(obsTimes);
+	
+		double lSumPayoffs = 0.0;
+		double lSumSquaredPayoffs = 0.0;
+		
+		Eigen::MatrixXd dZ(numObs, nAssets);
+		for(size_t rp = 0; rp < nreps; ++rp){
+			sobol.redraw();
+			for (size_t p = 0; p < rpaths[rp]; ++p) {
+				sobol.nextNormal(normalPoint);
+
+				for (size_t i = 0; i < nAssets; ++i) {
+					std::vector<double> increments;
+					bbridge.transformIncrements(&normalPoint[i*numObs], increments);
+					dZ.col(i) = Eigen::Map<const Eigen::VectorXd>(increments.data(), increments.size());
+				}
+			
+				// Initialize spots
+				path1[0] = process_.initialSpots();
+				path2[0] = process_.initialSpots();
+				
+				double prevT = 0.0;
+
+				for (size_t step = 0; step < numObs; ++step) {
+					double t = obsTimes[step];
+					double dt = t - prevT;
+
+					// Evolve path 1 with +Z, path 2 with -Z (Antithetic pair)
+					path1[step + 1] = path1[step];
+					path2[step + 1] = path2[step];
+					Eigen::VectorXd sdZ= dZ.row(step);
+					process_.evolveStep_dW(path1[step + 1], dt, sdZ);
+					process_.evolveStep_dW(path2[step + 1], dt, -sdZ);
+
+					prevT = t;
+				}
+
+				double pay1 = payoff.evaluate(path1, process_.initialSpots());
+				double pay2 = payoff.evaluate(path2, process_.initialSpots());
+
+				double avgPayoff = 0.5 * (pay1 + pay2);
+
+				double discountedPayoff = discountFactor * avgPayoff;
+			
 				lSumPayoffs += discountedPayoff;
 				lSumSquaredPayoffs += discountedPayoff * discountedPayoff;
 			}

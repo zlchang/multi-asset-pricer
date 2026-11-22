@@ -1,4 +1,6 @@
 #include <gtest/gtest.h>
+#include <iostream>
+#include <iomanip>
 #include "pricer/Process.hpp"
 #include "pricer/Payoff.hpp"
 #include "pricer/MonteCarloEngine.hpp"
@@ -17,9 +19,15 @@ TEST(AutocallableTest, ZeroVolatilityDeterministicAutocall) {
     pricer::WorstOfAutocallablePayoff autocall(obsTimes, 0.90, 0.60, 0.10, 100.0);
 
     pricer::MultivariateGBM gbm(params);
-    pricer::MonteCarloEngine engine(gbm, 1000000, 4, 42);
+	size_t N = 1000000;
+    pricer::MonteCarloEngine engine(gbm, N, 4, 42);
 
     auto res = engine.pricePathDependent(autocall, obsTimes, 0.0);
+
+	std::cout << std::setw(10) << N
+			<< std::setw(16) << res.price
+			<< std::setw(16) << res.stdError
+			<< "\n";
 
     // With zero vol and positive drift/spot, it should autocall at t=0.5 with 105 nominal returned
     EXPECT_NEAR(res.price, 105.0, 0.5);
