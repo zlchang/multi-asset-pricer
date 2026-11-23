@@ -26,7 +26,7 @@ TEST(MonteCarloGreeksTest, PathwiseVsLRMGeometricBasket) {
     constexpr size_t R = 32;
     constexpr size_t M = 4096;
 	
-	pricer::EstimateGreeks estimator(gbm, R*M, 1, 42);
+	pricer::EstimateGreeks estimator(gbm, R*M, 4, 42);
 
     const auto pw = estimator.estimatePathwiseGreeksRQMC(payoff, T, r);
     const auto lrm = estimator.estimateLRMGreeksRQMC(payoff, T, r);

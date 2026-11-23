@@ -92,6 +92,7 @@ public:
 
     static std::pair<Eigen::VectorXd, Eigen::VectorXd>  summarizeVector(size_t d, const std::vector<Eigen::VectorXd>& vecs){
 		size_t num = vecs.size();
+		//printf("num=%zu\n", num);
 		Eigen::VectorXd mean = Eigen::VectorXd::Zero(d);
         for (const auto& v : vecs) mean += v;
         mean /= static_cast<double>(num);
