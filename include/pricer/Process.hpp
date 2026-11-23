@@ -30,7 +30,7 @@ public:
     void evolveStep(Eigen::VectorXd& currentSpots, double dt, const Eigen::VectorXd& Z) const;
 	void evolveStep_dW(Eigen::VectorXd& currentSpots, double dt, const Eigen::VectorXd& dW) const;
 	void evolveGreeks_Pathwise(Eigen::VectorXd &spots, Eigen::VectorXd &dSpot_dS0, Eigen::VectorXd &dSpot_dVol,
-	double dt, const Eigen::VectorXd& dW) const;
+	double dt, const Eigen::VectorXd& dW, size_t step) const;
 	void evolveGreeks_LRM(Eigen::VectorXd &spots, Eigen::VectorXd &dSpot_dS0, Eigen::VectorXd &dSpot_dVol,
 	double dt, const Eigen::VectorXd& dW, size_t step) const;
 };

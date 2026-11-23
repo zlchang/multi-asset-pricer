@@ -26,10 +26,16 @@ class EstimateGreeks: public MonteCarloEngine{
 						: MonteCarloEngine(process, numPaths, numSteps, seed){
 		
 		}
+		using GreekPair = std::pair<std::vector<double>, 
+		std::vector<std::vector<Eigen::VectorXd>>>;
+		using evovleGreeks = void (MultivariateGBM::*)(Eigen::VectorXd &spots, Eigen::VectorXd &dSpot_dS0, Eigen::VectorXd &dSpot_dVol,
+	double dt, const Eigen::VectorXd& dW, size_t step) const;
+		GreekEstimate estimateLRMGreeksRQMC(const DifferentiablePayoff& payoff, 
+			double maturity, double riskFreeRate) const;
 		GreekEstimate estimatePathwiseGreeksRQMC(const DifferentiablePayoff& payoff, 
 			double maturity, double riskFreeRate) const;
-		GreekEstimate estimateLRMGreeksRQMC(const DifferentiablePayoff& payoff,
-			double maturity, double riskFreeRate) const;
+		GreekEstimate estimateGreeksRQMC(const DifferentiablePayoff& payoff,
+			double maturity, double riskFreeRate, evovleGreeks evo) const;
 };
 
 } // namespace pricer

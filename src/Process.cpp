@@ -38,7 +38,7 @@ void MultivariateGBM::evolveStep_dW(Eigen::VectorXd& currentSpots, double dt, co
     }
 }
 void MultivariateGBM::evolveGreeks_Pathwise(Eigen::VectorXd &spots, Eigen::VectorXd &dSpot_dS0, Eigen::VectorXd &dSpot_dVol,
-	double dt, const Eigen::VectorXd& dW) const{
+	double dt, const Eigen::VectorXd& dW, size_t step) const{
 	Eigen::VectorXd eta = choleskyL_ * dW;
 	for (Eigen::Index i = 0; i < numAssets_; ++i) {
 		double r = params_.rates[i];
