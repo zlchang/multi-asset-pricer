@@ -16,7 +16,7 @@ TEST(MonteCarloGreeksTest, PathwiseVsLRMGeometricBasket) {
             0.3,  0.4,  1.0;
 	params.corr = corr;
 	
-    const double T = 1.0;
+    const double T = 4.0;
     const double r = 0.04;
     const double strike = 100.0;
     pricer::GeometricBasketCallPayoff payoff(strike);
