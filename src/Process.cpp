@@ -38,7 +38,7 @@ void MultivariateGBM::evolveStep_dW(Eigen::VectorXd& currentSpots, double dt, co
     }
 }
 void MultivariateGBM::evolveGreeks_Pathwise(Eigen::VectorXd &spots, Eigen::VectorXd &dSpot_dS0, Eigen::VectorXd &dSpot_dVol,
-	double dt, const Eigen::VectorXd& dW, size_t step) const{
+	double dt, const Eigen::VectorXd& dW) const{
 	Eigen::VectorXd eta = choleskyL_ * dW;
 	for (Eigen::Index i = 0; i < numAssets_; ++i) {
 		double r = params_.rates[i];
@@ -58,7 +58,7 @@ void MultivariateGBM::evolveGreeks_Pathwise(Eigen::VectorXd &spots, Eigen::Vecto
 	}
 }
 void MultivariateGBM::evolveGreeks_LRM(Eigen::VectorXd &spots, Eigen::VectorXd &dSpot_dS0, Eigen::VectorXd &dSpot_dVol,
-	double dt, const Eigen::VectorXd& dW, size_t step) const{
+	double dt, const Eigen::VectorXd& dW) const{
 	double sqrtDt = std::sqrt(dt);
 	Eigen::VectorXd eta = choleskyL_ * dW;
 	
@@ -78,8 +78,7 @@ void MultivariateGBM::evolveGreeks_LRM(Eigen::VectorXd &spots, Eigen::VectorXd &
 		double diffusion = sigma * eta[i];
 		const double factor = std::exp(drift + diffusion);
 		
-		if(step == 0) 
-			dSpot_dS0[i] = scoreZ[i] / (spots[i] * sigma * dt);
+		dSpot_dS0[i] = scoreZ[i] / (spots[i] * sigma * dt);
 		dSpot_dVol[i] += ((eta[i] * scoreZ[i])/dt - 1.0) / sigma - scoreZ[i];
 		spots[i] *= factor;
 	}

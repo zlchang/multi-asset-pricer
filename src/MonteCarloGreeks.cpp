@@ -9,7 +9,7 @@ namespace pricer {
 GreekEstimate EstimateGreeks::estimateGreeksRQMC(
     const DifferentiablePayoff& payoff,
     double T,
-    double discountRate, evovleGreeks evo) const
+    double discountRate, bool pathwise, evovleGreeks evo) const
 {
 	size_t nproc = std::thread::hardware_concurrency();
 	if(numPaths_ < nproc)
@@ -36,7 +36,7 @@ GreekEstimate EstimateGreeks::estimateGreeksRQMC(
 		std::vector<double> zRaw(dim, 0.0);
 	
 		Eigen::VectorXd spots(nAssets);
-		Eigen::VectorXd dSpot_dS0 = Eigen::VectorXd::Ones(nAssets);
+		Eigen::VectorXd dSpot_dS0 = Eigen::VectorXd::Zero(nAssets);
 		Eigen::VectorXd dSpot_dVol = Eigen::VectorXd::Zero(nAssets);
 		Eigen::VectorXd gradS(nAssets);
 
@@ -70,14 +70,15 @@ GreekEstimate EstimateGreeks::estimateGreeksRQMC(
 				}
 			
 				spots = process_.initialSpots();
-				dSpot_dS0.setOnes();
+				if(pathwise) dSpot_dS0.setOnes();
+				else dSpot_dS0.setZero();
 				dSpot_dVol.setZero();
 				for (size_t step = 0; step < numObs; ++step) {
 					//for (Eigen::Index j = 0; j < nAssets; ++j) {
 						//z[j] = zRaw[static_cast<size_t>(j)*numObs+step]*sqrtDt;
 					//}
 					Eigen::VectorXd z = dZ.row(step);
-					(process_.*evo)(spots, dSpot_dS0, dSpot_dVol, dt, z, step);
+					(process_.*evo)(spots, dSpot_dS0, dSpot_dVol, dt, z);
 				}
 			
 				const double discPayoff = discount * payoff(spots);
@@ -141,7 +142,7 @@ GreekEstimate EstimateGreeks::estimatePathwiseGreeksRQMC(
     double T,
     double discountRate) const
 {
-	return estimateGreeksRQMC(payoff, T, discountRate, &MultivariateGBM::evolveGreeks_Pathwise);
+	return estimateGreeksRQMC(payoff, T, discountRate, true, &MultivariateGBM::evolveGreeks_Pathwise);
 }
 
 // Computes Likelihood Ratio Method (LRM) Delta and Vega for diagonal/independent
@@ -154,6 +155,6 @@ GreekEstimate EstimateGreeks::estimateLRMGreeksRQMC(
     double T,
     double discountRate) const 
 {	
-	return estimateGreeksRQMC(payoff, T, discountRate, &MultivariateGBM::evolveGreeks_Pathwise);
+	return estimateGreeksRQMC(payoff, T, discountRate, false, &MultivariateGBM::evolveGreeks_LRM);
 }
 }
