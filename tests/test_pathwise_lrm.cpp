@@ -16,7 +16,7 @@ TEST(MonteCarloGreeksTest, PathwiseVsLRMGeometricBasket) {
             0.3,  0.4,  1.0;
 	params.corr = corr;
 	
-    const double T = 4.0;
+    const double T = 1.0;
     const double r = 0.04;
     const double strike = 100.0;
     pricer::GeometricBasketCallPayoff payoff(strike);
@@ -26,7 +26,7 @@ TEST(MonteCarloGreeksTest, PathwiseVsLRMGeometricBasket) {
     constexpr size_t R = 32;
     constexpr size_t M = 4096;
 	
-	pricer::EstimateGreeks estimator(gbm, R*M, 1, 42);
+	pricer::EstimateGreeks estimator(gbm, R*M, 8, 42);
 
     const auto pw = estimator.estimatePathwiseGreeksRQMC(payoff, T, r);
     const auto lrm = estimator.estimateLRMGreeksRQMC(payoff, T, r);

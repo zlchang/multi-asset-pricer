@@ -208,7 +208,7 @@ GreekEstimate EstimateGreeks::estimateLRMGreeksRQMC(
 					//z[j] = zRaw[static_cast<size_t>(j)*numObs+step]*sqrtDt;
 					//}
 					Eigen::VectorXd z = dZ.row(step);
-					process_.evolveGreeks_LRM(spots, wDelta, wVega, dt, z);
+					process_.evolveGreeks_LRM(spots, wDelta, wVega, dt, z, step);
 					//if(m == 0 && step==0) printf("vega=%lf\n", wVega[0]);
 				}
 

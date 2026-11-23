@@ -58,7 +58,7 @@ void MultivariateGBM::evolveGreeks_Pathwise(Eigen::VectorXd &spots, Eigen::Vecto
 	}
 }
 void MultivariateGBM::evolveGreeks_LRM(Eigen::VectorXd &spots, Eigen::VectorXd &dSpot_dS0, Eigen::VectorXd &dSpot_dVol,
-	double dt, const Eigen::VectorXd& dW) const{
+	double dt, const Eigen::VectorXd& dW, size_t step) const{
 	double sqrtDt = std::sqrt(dt);
 	Eigen::VectorXd eta = choleskyL_ * dW;
 	
@@ -77,8 +77,8 @@ void MultivariateGBM::evolveGreeks_LRM(Eigen::VectorXd &spots, Eigen::VectorXd &
 		const double drift = (r - q - 0.5 * sigma * sigma) * dt;
 		double diffusion = sigma * eta[i];
 		const double factor = std::exp(drift + diffusion);
-		
-		dSpot_dS0[i] = scoreZ[i] / (spots[i] * sigma * dt);
+		if(step == 0)
+			dSpot_dS0[i] = scoreZ[i] / (spots[i] * sigma * dt);
 		dSpot_dVol[i] += ((eta[i] * scoreZ[i])/dt - 1.0) / sigma - scoreZ[i];
 		spots[i] *= factor;
 	}
