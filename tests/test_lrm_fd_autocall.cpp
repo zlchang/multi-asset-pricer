@@ -21,7 +21,7 @@ TEST(MonteCarloGreeksTestAutocallable, LRMVsFD) {
         obsTimes[k] = (k+1)*dt;
     }
 
-	pricer::WorstOfAutocallablePayoff payoff(obsTimes, 1.00, 0.8, 0.10, 100.0);
+	pricer::WorstOfAutocallablePayoff payoff(obsTimes, 1.00, 0.65, 0.10, 100.0);
 	
     const double T = dt*static_cast<double>(numObsDates);
 
