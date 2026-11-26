@@ -63,6 +63,7 @@ add_executable(run_tests tests/test_margrabe.cpp
 	tests/test_sobol_slope.cpp
 	tests/test_bridge_autocall.cpp
 	tests/test_pathwise_lrm.cpp
+	tests/test_lrm_fd_autocall.cpp
 )
 target_link_libraries(run_tests PRIVATE pricer_core GTest::gtest_main)
 

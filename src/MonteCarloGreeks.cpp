@@ -14,7 +14,7 @@ namespace pricer {
 GreekEstimate EstimateGreeks::estimateLRMGreeksRQMC(
     const Payoff& payoff,
     double T,
-    double discountRate) const 
+    double discountRate, size_t select) const 
 {		
 	size_t nproc = std::thread::hardware_concurrency();
 	if(numPaths_ < nproc)
@@ -85,11 +85,11 @@ GreekEstimate EstimateGreeks::estimateLRMGreeksRQMC(
 					wVega[step+1] = wVega[step];
 					double dT = obsTimes[step] - prev_T;
 					prev_T = obsTimes[step];
-					process_.evolveGreeks_LRM(spots[step+1], wDelta[step+1], wVega[step+1], dT, z, step);
+					process_.evolveGreeks_LRM(spots[step+1], wDelta[step+1], wVega[step+1], dT, z, select*step);
 					//if(m == 0 && step==0) printf("vega=%lf\n", wVega[0]);
 				}
 
-				auto [pay, tt] = payoff(spots);
+				auto [pay, tt] = payoff(spots, process_.initialSpots());
 				
 				const double discount = std::exp(-discountRate * obsTimes[tt-1]);
 				
@@ -355,14 +355,14 @@ GreekEstimate EstimateGreeks::estimateFDGreeksRQMC(
 					spots[step+1] = spots[step];
 					process_.evolveStep_dW(spots[step+1], dT, z);
 				}
-				auto [pay, tt] = payoff(spots);
+				auto [pay, tt] = payoff(spots, initialSpots);
 				const double discount = std::exp(-discountRate * obsTimes[tt-1]);
 				const double discPayoff = discount * pay;
 				sumP += discPayoff;
 				const double frac = 0.01;
+				spotsSigmaPlus[0] = initialSpots;
+				spotsSigmaMinus[0] = initialSpots;
 				for (Eigen::Index i = 0; i < nAssets; ++i) {
-					spotsSigmaPlus[0] = initialSpots;
-					spotsSigmaMinus[0] = initialSpots;
 					spotsPlus[0] = initialSpots;
 					spotsMinus[0] = initialSpots;
 					sigmaPlus = sigma;
@@ -390,13 +390,15 @@ GreekEstimate EstimateGreeks::estimateFDGreeksRQMC(
 						process_.evolveStep_dSigma(spotsSigmaMinus[step+1], sigmaMinus, dT, z);
 					//if(m == 0 && step==0) printf("vega=%lf\n", wVega[0]);
 					}
-					auto [payPlus, tPlus] = payoff(spotsPlus);
+					//Delta
+					auto [payPlus, tPlus] = payoff(spotsPlus, initialSpots);
 					payPlus *= std::exp(-discountRate * obsTimes[tPlus-1]);
-					auto [payMinus, tMinus] = payoff(spotsMinus);
+					auto [payMinus, tMinus] = payoff(spotsMinus, initialSpots);
 					payMinus *= std::exp(-discountRate * obsTimes[tMinus-1]);
-					auto [paySigmaPlus, tSigmaPlus] = payoff(spotsSigmaPlus);
+					//Vega
+					auto [paySigmaPlus, tSigmaPlus] = payoff(spotsSigmaPlus, initialSpots);
 					paySigmaPlus *= std::exp(-discountRate * obsTimes[tSigmaPlus-1]);
-					auto [paySigmaMinus, tSigmaMinus] = payoff(spotsSigmaMinus);
+					auto [paySigmaMinus, tSigmaMinus] = payoff(spotsSigmaMinus, initialSpots);
 					paySigmaMinus *= std::exp(-discountRate * obsTimes[tSigmaMinus-1]);
 					
 					wDelta[i] = (payPlus - payMinus)/(frac*2*initialSpots[i]);

@@ -250,8 +250,8 @@ MCResult MonteCarloEngine::pricePathDependent(const Payoff& payoff,
 					prevT = t;
 				}
 
-				auto [pay1, t1] = payoff(path1);
-				auto [pay2, t2] = payoff(path1);
+				auto [pay1, t1] = payoff(path1, process_.initialSpots());
+				auto [pay2, t2] = payoff(path2, process_.initialSpots());
 				
 				const double discountFactor1 = std::exp(-riskFreeRate * obsTimes[t1-1]);
 				const double discountFactor2 = std::exp(-riskFreeRate * obsTimes[t2-1]);
@@ -363,8 +363,8 @@ MCResult MonteCarloEngine::priceBBridge(const Payoff& payoff,
 					prevT = t;
 				}
 
-				auto [pay1, t1] = payoff(path1);
-				auto [pay2, t2] = payoff(path1);
+				auto [pay1, t1] = payoff(path1, process_.initialSpots());
+				auto [pay2, t2] = payoff(path1, process_.initialSpots());
 				
 				const double discountFactor1 = std::exp(-riskFreeRate * obsTimes[t1-1]);
 				const double discountFactor2 = std::exp(-riskFreeRate * obsTimes[t2-1]);

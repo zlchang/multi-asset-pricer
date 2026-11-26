@@ -34,7 +34,7 @@ class EstimateGreeks: public MonteCarloEngine{
 		GreekEstimate estimatePathwiseGreeksRQMC(const DifferentiablePayoff& payoff, 
 			double maturity, double riskFreeRate) const;
 		GreekEstimate estimateLRMGreeksRQMC(const Payoff& payoff,
-			double maturity, double riskFreeRate) const;
+			double maturity, double riskFreeRate, size_t select = 1) const;
 		GreekEstimate estimateFDGreeksRQMC(const Payoff& payoff,
 			double maturity, double riskFreeRate) const;
 };
