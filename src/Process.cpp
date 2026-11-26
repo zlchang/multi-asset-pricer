@@ -83,5 +83,17 @@ void MultivariateGBM::evolveGreeks_LRM(Eigen::VectorXd &spots, Eigen::VectorXd &
 		spots[i] *= factor;
 	}
 }
+void MultivariateGBM::evolveStep_dSigma(Eigen::VectorXd& currentSpots, Eigen::VectorXd &Sigma, double dt, const Eigen::VectorXd& dW) const {
+    Eigen::VectorXd correlated_dW = choleskyL_ * dW;
 
+    for (size_t i = 0; i < numAssets_; ++i) {
+        double r = params_.rates[i];
+        double q = params_.dividends[i];
+        double sigma = Sigma[i];
+
+        double drift = (r - q - 0.5 * sigma * sigma) * dt;
+        double diffusion = sigma * correlated_dW[i];
+        currentSpots[i] *= std::exp(drift + diffusion);
+    }
+}
 } // namespace pricer

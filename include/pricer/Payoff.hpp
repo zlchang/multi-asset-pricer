@@ -14,7 +14,7 @@ public:
     virtual ~Payoff() = default;
     // Evaluates payoff given asset prices at maturity S_T
     virtual double operator()(const Eigen::VectorXd& terminalSpots) const = 0;
-	virtual double evaluate(const PathMatrix& path, const Eigen::VectorXd& initialSpots) const = 0;
+	virtual std::pair<double, size_t> operator()(const PathMatrix& path) const = 0;
 };
 // Interface for payoffs that support pathwise partial derivatives w.r.t. terminal spots S_T
 class DifferentiablePayoff : public Payoff {
@@ -31,7 +31,7 @@ public:
     double operator()(const Eigen::VectorXd& terminalSpots) const override {
         return std::max(terminalSpots[0] - terminalSpots[1], 0.0);
     }
-	double evaluate(const PathMatrix& path, const Eigen::VectorXd& initialSpots) const override { return operator()(path.back());};
+	std::pair<double, size_t> operator()(const PathMatrix& path) const override { return {operator()(path.back()), path.size()-1};};
 };
 
 class EuropeanCallPayoff : public Payoff {
@@ -43,7 +43,7 @@ public:
     double operator()(const Eigen::VectorXd& terminalSpots) const override {
         return std::max(terminalSpots[0] - strike_, 0.0);
     }
-	double evaluate(const PathMatrix& path, const Eigen::VectorXd& initialSpots) const override { return operator()(path.back());};
+	std::pair<double, size_t> operator()(const PathMatrix& path) const override { return {operator()(path.back()), path.size()-1};};
 };
 
 class EuropeanPutPayoff : public Payoff {
@@ -55,7 +55,7 @@ public:
     double operator()(const Eigen::VectorXd& terminalSpots) const override {
         return std::max(strike_ - terminalSpots[0], 0.0);
     }
-	double evaluate(const PathMatrix& path, const Eigen::VectorXd& initialSpots) const override { return operator()(path.back());};
+	std::pair<double, size_t> operator()(const PathMatrix& path) const override { return {operator()(path.back()), path.size()-1};};
 };
 
 class GeometricBasketCallPayoff : public DifferentiablePayoff {
@@ -76,8 +76,8 @@ public:
         double geomMean = geometricMean(terminalSpots);
         return std::max(geomMean - strike_, 0.0);
     }
-	double evaluate(const PathMatrix& path, const Eigen::VectorXd& initialSpots) const override { 
-		return operator()(path.back());
+	std::pair<double, size_t> operator()(const PathMatrix& path) const override { 
+		return {operator()(path.back()), path.size()-1};
 	}
 	void spotGradient(const Eigen::VectorXd& spots, Eigen::VectorXd& gradSpots) const override {
 		const Eigen::Index d = spots.size();
@@ -114,14 +114,18 @@ public:
           couponRatePerYear_(couponRate),
           nominal_(nominal) {}
 	double operator()(const Eigen::VectorXd& terminalSpots) const override { 		
-		return evaluate(PathMatrix{terminalSpots}, terminalSpots);
+		return operator()(PathMatrix{terminalSpots}).first;
 	}
-    double evaluate(const PathMatrix& path, const Eigen::VectorXd& initialSpots) const override {
+	std::pair<double, size_t> operator()(const PathMatrix& path) const override {
+		return evaluate(path);
+	}
+	std::pair<double, size_t> evaluate(const PathMatrix& path) const {
+		const Eigen::VectorXd& initialSpots = path[0];
         size_t numObs = observationTimes_.size();
         size_t nAssets = initialSpots.size();
-
+		size_t step = 0;	
         // Check each observation date for an early autocall event
-        for (size_t step = 0; step < numObs; ++step) {
+        for (step = 0; step < numObs; ++step) {
             const auto& spotsAtT = path[step + 1]; // path[0] is t=0
             double t = observationTimes_[step];
 
@@ -137,17 +141,14 @@ public:
             // If the worst asset is above the autocall barrier, product redeems early!
             if (worstRatio >= autocallBarrier_) {
                 double coupon = nominal_ * (1.0 + couponRatePerYear_ * t);
-                return coupon;
+                return {coupon, step+1};
             }
         }
-
-        // If it never autocalled, observe final asset state at maturity
-        const auto& finalSpots = path.back();
-        double finalWorstRatio = 1.0;
+     
         bool barrierBreached = false;
 
         // Check if protection barrier was breached across any monitoring date
-        for (size_t step = 0; step < numObs; ++step) {
+        for (step = 0; step < numObs; ++step) {
             const auto& spotsAtT = path[step + 1];
             for (size_t i = 0; i < nAssets; ++i) {
                 if ((spotsAtT[i] / initialSpots[i]) < protectionBarrier_) {
@@ -156,18 +157,20 @@ public:
             }
         }
 
-        for (size_t i = 0; i < nAssets; ++i) {
-            double ratio = finalSpots[i] / initialSpots[i];
-            if (ratio < finalWorstRatio) {
-                finalWorstRatio = ratio;
-            }
-        }
-
         // Payoff at maturity
         if (!barrierBreached) {
-            return nominal_; // Full principal protection
+            return {nominal_, numObs}; // Full principal protection
         } else {
-            return nominal_ * finalWorstRatio; // Participation in worst-asset drop
+			// If it never autocalled, observe final asset state at maturity
+			const auto& finalSpots = path.back();
+			double finalWorstRatio = 1.0;
+			for (size_t i = 0; i < nAssets; ++i) {
+				double ratio = finalSpots[i] / initialSpots[i];
+				if (ratio < finalWorstRatio) {
+					finalWorstRatio = ratio;
+				}
+			}
+		return {nominal_ * finalWorstRatio, numObs}; // Participation in worst-asset drop
         }
     }
 };

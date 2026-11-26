@@ -191,7 +191,7 @@ MCResult MonteCarloEngine::pricePathDependent(const Payoff& payoff,
 
     const size_t nAssets = process_.numAssets();
     const size_t numObs = obsTimes.size();
-    const double discountFactor = std::exp(-riskFreeRate * obsTimes.back());
+    
 	const size_t dim = nAssets*numObs;
 
     double sumPayoffs = 0.0;
@@ -250,11 +250,13 @@ MCResult MonteCarloEngine::pricePathDependent(const Payoff& payoff,
 					prevT = t;
 				}
 
-				double pay1 = payoff.evaluate(path1, process_.initialSpots());
-				double pay2 = payoff.evaluate(path2, process_.initialSpots());
-
-				double avgPayoff = 0.5 * (pay1 + pay2);
-				double discountedPayoff = discountFactor * avgPayoff;
+				auto [pay1, t1] = payoff(path1);
+				auto [pay2, t2] = payoff(path1);
+				
+				const double discountFactor1 = std::exp(-riskFreeRate * obsTimes[t1-1]);
+				const double discountFactor2 = std::exp(-riskFreeRate * obsTimes[t2-1]);
+				
+				double discountedPayoff = 0.5 * (discountFactor1 * pay1 + discountFactor2 * pay2);
 			
 				lSumPayoffs += discountedPayoff;
 				lSumSquaredPayoffs += discountedPayoff * discountedPayoff;
@@ -298,10 +300,10 @@ MCResult MonteCarloEngine::priceBBridge(const Payoff& payoff,
 
     const size_t nAssets = process_.numAssets();
     const size_t numObs = obsTimes.size();
-    const double discountFactor = std::exp(-riskFreeRate * obsTimes.back());
 
 	const size_t dim = nAssets*numObs;
 
+	//const double discountFactor = std::exp(-riskFreeRate * obsTimes.back());
     double sumPayoffs = 0.0;
     double sumSquaredPayoffs = 0.0;
     //size_t totalPathsSimulated = numPaths_ * 2; // 2x due to antithetic pairing
@@ -361,12 +363,13 @@ MCResult MonteCarloEngine::priceBBridge(const Payoff& payoff,
 					prevT = t;
 				}
 
-				double pay1 = payoff.evaluate(path1, process_.initialSpots());
-				double pay2 = payoff.evaluate(path2, process_.initialSpots());
-
-				double avgPayoff = 0.5 * (pay1 + pay2);
-
-				double discountedPayoff = discountFactor * avgPayoff;
+				auto [pay1, t1] = payoff(path1);
+				auto [pay2, t2] = payoff(path1);
+				
+				const double discountFactor1 = std::exp(-riskFreeRate * obsTimes[t1-1]);
+				const double discountFactor2 = std::exp(-riskFreeRate * obsTimes[t2-1]);
+				
+				double discountedPayoff = 0.5 * (discountFactor1 * pay1 + discountFactor2 * pay2);
 			
 				lSumPayoffs += discountedPayoff;
 				lSumSquaredPayoffs += discountedPayoff * discountedPayoff;

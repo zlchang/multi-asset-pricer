@@ -34,6 +34,8 @@ public:
 	double dt, const Eigen::VectorXd& dW) const;
 	void evolveGreeks_LRM(Eigen::VectorXd &spots, Eigen::VectorXd &dSpot_dS0, Eigen::VectorXd &dSpot_dVol,
 	double dt, const Eigen::VectorXd& dW, size_t step) const;
+	void evolveStep_dSigma(Eigen::VectorXd& currentSpots, Eigen::VectorXd &dSigma, 
+	double dt, const Eigen::VectorXd& dW) const;
 };
 
 } // namespace pricer
