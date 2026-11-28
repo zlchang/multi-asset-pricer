@@ -1,11 +1,8 @@
 #include "pricer/HestonSLVEngine.hpp"
-#include "pricer/MathUtils.hpp"
-#include "pricer/RandomizedSobol.hpp"
-#include <future>
-#include <random>
-#include <cmath>
 
 namespace pricer{
+	MultiAssetHestonSLV::MultiAssetHestonSLV(const MultiAssetHestonParams &params) : MultiAssetHeston(params) {
+	}
 	
 double MultiAssetHestonSLV :: stepHestonSLVLogSpot(double logS, double vCurr, double vNext, double dt, double r, double q, const HestonParams& hp, 
 		double leverageL, double zIndep) const{
@@ -41,75 +38,6 @@ void MultiAssetHestonSLV::evolveStep(Eigen::VectorXd& logSpots, Eigen::VectorXd 
 			variances[j] = vNext;
 		}
 	}
-template <typename DupireVolFnForAsset> MultiAssetLeverageGrid HestonSLVMCEngine::calibrate(double maturity, DupireVolFnForAsset&& dupireVolFn,
-		size_t numCalParticles, size_t numBins, double psiCrit) const{
-
-    const size_t nAssets = process_.numAssets();
-    //size_t numObs = obsTimes.size();
-	const size_t numObs = numSteps_;
-    //double discountFactor = std::exp(-riskFreeRate * obsTimes.back());
-	//double discountFactor = std::exp(-riskFreeRate * maturity);
-
-    // Allocate storage for paths: path[0] = S_0, path[1] = S(t_1), etc.
-
-    double sumPayoffs = 0.0;
-    double sumSquaredPayoffs = 0.0;
-    //size_t totalPathsSimulated = numPaths_ * 2; // 2x due to antithetic pairing
-	size_t dim = 2*nAssets*numObs;
-// State per particle m and asset j: logS[j][m], v[j][m]
-	
-    PathMatrix logS(numCalParticles, Eigen::VectorXd(nAssets));
-	PathMatrix vCurr(numCalParticles, Eigen::VectorXd(nAssets));
-
-	Eigen::VectorXd Z(2 * nAssets);
-
-	SobolEngine sobol(dim, seed_);
-	sobol.redraw();
-			
-	double dt = maturity / static_cast<double>(numSteps_);
-	for(size_t j = 0; j < nAssets; j++){
-		logS[j] = process_.initialLogSpots();
-		vCurr[j] = process_.get_v0s();
-	}
-	MultiAssetLeverageGrid leverageGrid(numObs, std::vector<LeverageSlice>(nAssets));
-	
-	// Pre-generate all particle normals for step-by-step slice calibration
-    std::vector<std::vector<double>> particleNormals(numCalParticles, std::vector<double>(dim, 0.0));
-    for (size_t m = 0; m < numCalParticles; ++m) {
-        sobol.nextNormal(particleNormals[m]);
-    }
-	
-	Eigen::VectorXd rawSpotZ(nAssets);
-    Eigen::VectorXd corrSpotZ(nAssets);
-    double elapsedTime = 0.0;
-			
-	for (size_t step = 0; step < numObs; ++step) {
-		// Calibrate leverage slice at current time elapsedTime before stepping to t_{k+1}
-        for (size_t j = 0; j < nAssets; ++j) {
-			std::vector<double> pLogS(numCalParticles);
-			std::vector<double> pVCurr(numCalParticles);
-			for (size_t m = 0; m < numCalParticles; ++m) {
-				pLogS[m] = logS[m][j];
-				pVCurr[m] = vCurr[m][j];
-			}
-            leverageGrid[step][j] = calibrateLeverageSliceFromParticles(elapsedTime, pLogS, pVCurr,
-                [&](double spot, double tVal) {
-                    return dupireVolFn(j, spot, tVal);
-                }, numBins);
-        }
-		const size_t base = 2 * nAssets * step;
-		// Advance all particles across step k
-        for (size_t m = 0; m < numCalParticles; ++m) {
-			for (size_t j = 0; j < 2 * nAssets; ++j) {
-				//Z[i] = normalPoint[step*nAssets+i];
-				Z[j] = particleNormals[m][base + j];
-			}
-			process_.evolveStep(logS[m], vCurr[m], dt, leverageGrid[step], Z, psiCrit);
-		}
-		elapsedTime += dt;
-	}
-	return leverageGrid;	
-}
 MCResult HestonSLVMCEngine::price(const MultiAssetLeverageGrid& leverageGrid, const Payoff& payoff, 
 	double maturity, double riskFreeRate, double psiCrit) const {
 	size_t nproc = std::thread::hardware_concurrency();
@@ -178,9 +106,6 @@ MCResult HestonSLVMCEngine::price(const MultiAssetLeverageGrid& leverageGrid, co
 						//Z[i] = normalPoint[step*nAssets+i];
 						Z[i] = normalPoint[base + i];
 					}
-					//if(p < 5){
-						//printf("%lf %lf %lf\n", Z[0], Z[1], Z[2]);
-					//}
 				
 					process_.evolveStep(logSpots, variances, dt, leverageGrid[step], Z, psiCrit);
 				}

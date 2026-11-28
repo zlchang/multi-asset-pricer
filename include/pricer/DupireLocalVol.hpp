@@ -96,7 +96,7 @@ private:
 
 // 3. Multi-asset adapter matching calibrateMultiAssetLeverageSlices:
 // (size_t assetIdx, double spot, double time) -> double
-struct MultiAssetDupireAdapter {
+struct MultiAssetLocalVolSurface2D {
     std::vector<LocalVolSurface2D> surfaces;
 
     double operator()(size_t assetIdx, double spot, double time) const {
