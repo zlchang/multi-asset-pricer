@@ -51,6 +51,8 @@ add_library(pricer_core
     src/Process.cpp
     src/MonteCarloEngine.cpp
 	src/MonteCarloGreeks.cpp
+	src/HestonEngine.cpp
+	src/HestonSLVEngine.cpp
 )
 target_include_directories(pricer_core PUBLIC include)
 target_link_libraries(pricer_core PUBLIC Eigen3::Eigen Boost::headers)
@@ -66,6 +68,7 @@ add_executable(run_tests tests/test_margrabe.cpp
 	tests/test_lrm_fd_autocall.cpp
 	tests/test_pde_rqmc_1d.cpp
 	tests/test_two_asset_adi.cpp
+	tests/test_heston_geometric_basket.cpp
 )
 target_link_libraries(run_tests PRIVATE pricer_core GTest::gtest_main)
 

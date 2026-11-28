@@ -5,6 +5,10 @@
 
 namespace pricer {
 
+struct MCResult {
+    double price;
+    double stdError;
+};
 // Represents a path of asset prices across discrete observation times:
 // dimensions: [numSteps + 1][numAssets] (or stored linearly for cache locality)
 using PathMatrix = std::vector<Eigen::VectorXd>;

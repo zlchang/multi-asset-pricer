@@ -8,11 +8,6 @@
 
 namespace pricer {
 
-struct MCResult {
-    double price;
-    double stdError;
-};
-
 class MonteCarloEngine {
 //private:
 protected:
