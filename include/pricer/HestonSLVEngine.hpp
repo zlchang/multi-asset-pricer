@@ -146,7 +146,7 @@ template <typename DupireVolFnForAsset> MultiAssetLeverageGrid HestonSLVMCEngine
 
 	Eigen::VectorXd Z(2 * nAssets);
 
-	SobolEngine sobol(dim, seed_);
+	SobolEngine sobol(dim, seed_*seed_);
 	sobol.redraw();
 			
 	double dt = maturity / static_cast<double>(numSteps_);
@@ -192,15 +192,6 @@ template <typename DupireVolFnForAsset> MultiAssetLeverageGrid HestonSLVMCEngine
 		elapsedTime += dt;
 	}
 	
-	if(0){
-		size_t step = 0;
-		auto [lmin, lmax] = std::minmax_element(leverageGrid[step][0].values.begin(), 
-			leverageGrid[step][0].values.end());
-		printf("L min=%lf max=%lf\n", *lmin, *lmax);
-		auto [vmin, vmax] = std::minmax_element(leverageGrid[step][0].logSpots.begin(), 
-			leverageGrid[step][0].logSpots.end());
-		printf("LSpots min=%lf max=%lf\n", *vmin, *vmax);
-	}
 	return leverageGrid;	
 }
 template <typename LocalVolFn> MCResult HestonSLVMCEngine::price_LV(LocalVolFn && localVolFn, const Payoff& payoff, 

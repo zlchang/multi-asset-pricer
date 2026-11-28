@@ -62,7 +62,7 @@ TEST(HestonSLVMarginalTest, CalibratedSLVMatchesLocalVolCallAcrossStrikes) {
     for (double K : strikes) {
 		pricer::EuropeanCallPayoff payoff(K);
         const auto lvBench = engine.price_LV(adapter, payoff, maturity, r);
-		const auto leverageGrid = engine.calibrate(maturity, adapter);
+		const auto leverageGrid = engine.calibrate(maturity, adapter, 1u << 16, 32);
         const auto slvRes = engine.price(leverageGrid, payoff, maturity, r);
 
         const double diff = slvRes.price - lvBench.price;
