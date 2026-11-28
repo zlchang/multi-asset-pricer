@@ -3,5 +3,7 @@
 # Dependencies and build outputs
 build/
 .codelite/
+*.sh
+*.workspace
 Testing/
 # Environment variables and logs

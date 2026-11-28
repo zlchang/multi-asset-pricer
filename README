@@ -1,20 +1,41 @@
-multi-asset-pricer/
-├── CMakeLists.txt
-├── README.md
-├── include/
-│   └── pricer/
-│       ├── MathUtils.hpp        # Cholesky & linear algebra helpers
-│       ├── Process.hpp          # Stochastic process interface & Multivariate GBM
-│       ├── Payoff.hpp           # Payoff interface & Margrabe Exchange Option
-│       └── MonteCarloEngine.hpp # Path simulator & discounting
-├── src/
-│   ├── Process.cpp
-│   └── MonteCarloEngine.cpp
-└── tests/
-    └── test_margrabe.cpp        # Analytical vs. MC verification
-
-
+=== DIRECTORY TREE ===
+.
+  |-- CMakeLists.txt
+  |-- include
+  |  |-- pricer
+  |  |  |-- MonteCarloEngine.hpp
+  |  |  |-- MathUtils.hpp
+  |  |  |-- TwoAssetADI.hpp
+  |  |  |-- DupireLocalVol.hpp
+  |  |  |-- HestonEngine.hpp
+  |  |  |-- Payoff.hpp
+  |  |  |-- BlackScholesCN.hpp
+  |  |  |-- HestonSLVEngine.hpp
+  |  |  |-- MonteCarloGreeks.hpp
+  |  |  |-- Process.hpp
+  |  |  |-- BrownianBridge.hpp
+  |  |  |-- RandomizedSobol.hpp
+  |-- tests
+  |  |-- test_two_asset_adi.cpp
+  |  |-- test_sobol_slope.cpp
+  |  |-- test_geometric_basket.cpp
+  |  |-- test_pathwise_lrm.cpp
+  |  |-- test_pde_rqmc_1d.cpp
+  |  |-- test_bridge_autocall.cpp
+  |  |-- test_margrabe.cpp
+  |  |-- test_autocall.cpp
+  |  |-- test_lrm_fd_autocall.cpp
+  |  |-- test_heston_slv.cpp
+  |  |-- test_heston_geometric_basket.cpp
+  |-- README
+  |-- src
+  |  |-- MonteCarloGreeks.cpp
+  |  |-- Process.cpp
+  |  |-- HestonSLVEngine.cpp
+  |  |-- HestonEngine.cpp
+  |  |-- MonteCarloEngine.cpp
 cmake -S . -B build -G "Ninja" -DCMAKE_BUILD_TYPE=Debug
 cmake --build build -j
 cd build
 ctest --output-on-failure
+
