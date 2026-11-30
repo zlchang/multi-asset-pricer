@@ -90,7 +90,7 @@ class MultiAssetHestonSLV : public MultiAssetHeston {
 		double leverageL, double zIndep) const;
 		void evolveStep(Eigen::VectorXd& logSpots, Eigen::VectorXd &variances, double dt, 
 			const std::vector<LeverageSlice> &leverages, const Eigen::VectorXd& z, const double psiCrit = 1.5) const;
-		template <typename LocalVolFn> void evolveStep(Eigen::VectorXd& logSpots, Eigen::VectorXd &variances, 
+		template <typename LocalVolFn> void evolveStep(Eigen::VectorXd& logSpots, 
 			double dt, double elapsed, LocalVolFn && localVolFn, const Eigen::VectorXd& z) const;
 		
 };
@@ -112,7 +112,7 @@ public:
 	template <typename LocalVolFn> MCResult price_LV(LocalVolFn && localVolFn, const Payoff& payoff, 
 	double maturity, double riskFreeRate) const;
 };
-template <typename LocalVolFn> void MultiAssetHestonSLV::evolveStep(Eigen::VectorXd& logSpots, Eigen::VectorXd &variances, 
+template <typename LocalVolFn> void MultiAssetHestonSLV::evolveStep(Eigen::VectorXd& logSpots, 
 	double dt, double elapsed, LocalVolFn && localVolFn, const Eigen::VectorXd& z) const{
 		Eigen::VectorXd corrZ = spotCholeskyL_ * z;
 		const double sqDt = std::sqrt(dt);
@@ -121,7 +121,6 @@ template <typename LocalVolFn> void MultiAssetHestonSLV::evolveStep(Eigen::Vecto
 			const double locVol = localVolFn(j, spot, elapsed);
 			const double drift = (params_.rates[j] - params_.dividends[j] - 0.5 * locVol * locVol) * dt;
 			logSpots[j] += drift + locVol * sqDt * corrZ[j];
-			variances[j] = locVol;
 		}
 	}
 template <typename DupireVolFnForAsset> MultiAssetLeverageGrid HestonSLVMCEngine::calibrate(double maturity, DupireVolFnForAsset&& dupireVolFn,
@@ -130,14 +129,7 @@ template <typename DupireVolFnForAsset> MultiAssetLeverageGrid HestonSLVMCEngine
 	const size_t nAssets = process_.numAssets();
     //size_t numObs = obsTimes.size();
 	const size_t numObs = numSteps_;
-    //double discountFactor = std::exp(-riskFreeRate * obsTimes.back());
-	//double discountFactor = std::exp(-riskFreeRate * maturity);
 
-    // Allocate storage for paths: path[0] = S_0, path[1] = S(t_1), etc.
-
-    double sumPayoffs = 0.0;
-    double sumSquaredPayoffs = 0.0;
-    //size_t totalPathsSimulated = numPaths_ * 2; // 2x due to antithetic pairing
 	size_t dim = 2*nAssets*numObs;
 // State per particle m and asset j: logS[j][m], v[j][m]
 	
@@ -162,8 +154,6 @@ template <typename DupireVolFnForAsset> MultiAssetLeverageGrid HestonSLVMCEngine
         sobol.nextNormal(particleNormals[m]);
     }
 	
-	Eigen::VectorXd rawSpotZ(nAssets);
-    Eigen::VectorXd corrSpotZ(nAssets);
     double elapsedTime = 0.0;
 			
 	for (size_t step = 0; step < numObs; ++step) {
@@ -225,7 +215,6 @@ template <typename LocalVolFn> MCResult HestonSLVMCEngine::price_LV(LocalVolFn &
 		auto run = [&](unsigned int seed, size_t npaths)->std::vector<double>{
 
 			Eigen::VectorXd logSpots(nAssets);
-			Eigen::VectorXd variances(nAssets);
 			Eigen::VectorXd spotsOut(nAssets);
 
 			Eigen::VectorXd Z(nAssets);
@@ -253,7 +242,6 @@ template <typename LocalVolFn> MCResult HestonSLVMCEngine::price_LV(LocalVolFn &
 					double dt = maturity / static_cast<double>(numSteps_);
 				//if(p == 0) printf("numSteps=%zu\n", numSteps_);
 					logSpots = process_.initialLogSpots();
-					variances.setZero();
 					double elapsed = 0;
 					for (size_t step = 0; step < numObs; ++step) {
 						// Generate standard normal increments
@@ -265,7 +253,7 @@ template <typename LocalVolFn> MCResult HestonSLVMCEngine::price_LV(LocalVolFn &
 						//if(p < 5){
 						//printf("%lf %lf %lf\n", Z[0], Z[1], Z[2]);
 						//}				
-						process_.evolveStep(logSpots, variances, dt, elapsed, localVolFn, Z);
+						process_.evolveStep(logSpots, dt, elapsed, localVolFn, Z);
 						elapsed += dt;
 					}
 					for (size_t j = 0; j < nAssets; ++j) {

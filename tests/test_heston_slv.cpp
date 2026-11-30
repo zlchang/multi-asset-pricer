@@ -50,7 +50,7 @@ TEST(HestonSLVMarginalTest, CalibratedSLVMatchesLocalVolCallAcrossStrikes) {
     constexpr size_t M = 8192;
     const std::vector<double> strikes = {80.0, 90.0, 100.0, 110.0, 120.0};
 	pricer::HestonSLVMCEngine engine(hslv, R*M, numSteps, 42);
-	
+	const auto leverageGrid = engine.calibrate(maturity, adapter, 1u << 16, 1u << 6);
     std::cout << std::left
               << std::setw(10) << "Strike"
               << std::setw(14) << "LocVol_MC"
@@ -62,7 +62,6 @@ TEST(HestonSLVMarginalTest, CalibratedSLVMatchesLocalVolCallAcrossStrikes) {
     for (double K : strikes) {
 		pricer::EuropeanCallPayoff payoff(K);
         const auto lvBench = engine.price_LV(adapter, payoff, maturity, r);
-		const auto leverageGrid = engine.calibrate(maturity, adapter, 1u << 16, 32);
         const auto slvRes = engine.price(leverageGrid, payoff, maturity, r);
 
         const double diff = slvRes.price - lvBench.price;
