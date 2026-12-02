@@ -39,3 +39,10 @@ cmake --build build -j
 cd build
 ctest --output-on-failure
 
+## Heston volatility model (without a local-volatility leverage surface)
+$dS_t = (r-q)S_tdt + \sqrt{v_t}S_tdW_t^S$
+$dv_t = \kappa(\theta-v_t)dt + \xi\sqrt{v_t}dW_t^v$
+$dW^SdW^v = \rho dt$
+$ dW_t^s = dZ_t^1, \quad dW_t^v = \rho dZ_t^1\sqrt{1-\rho^2} dZ_t^2$
+
+
