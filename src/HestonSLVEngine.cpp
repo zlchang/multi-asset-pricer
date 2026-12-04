@@ -56,8 +56,9 @@ MCResult HestonSLVMCEngine::price(const MultiAssetLeverageGrid& leverageGrid, co
     const size_t nAssets = process_.numAssets();
     //size_t numObs = obsTimes.size();
 	const size_t numObs = numSteps_;
+	const double dt = maturity / static_cast<double>(numObs);
     //double discountFactor = std::exp(-riskFreeRate * obsTimes.back());
-	double discountFactor = std::exp(-riskFreeRate * maturity);
+	//double discountFactor = std::exp(-riskFreeRate * maturity);
 
     // Allocate storage for paths: path[0] = S_0, path[1] = S(t_1), etc.
 
@@ -68,9 +69,9 @@ MCResult HestonSLVMCEngine::price(const MultiAssetLeverageGrid& leverageGrid, co
 
 	auto run = [&](unsigned int seed, size_t npaths)->std::vector<double>{
 
-		Eigen::VectorXd logSpots(nAssets);
-		Eigen::VectorXd variances(nAssets);
-		Eigen::VectorXd spotsOut(nAssets);
+		PathMatrix logSpots(numObs+1);
+		PathMatrix variances(numObs+1);
+		PathMatrix spotsOut(numObs+1);
 
 		Eigen::VectorXd Z(2 * nAssets);
 
@@ -91,13 +92,9 @@ MCResult HestonSLVMCEngine::price(const MultiAssetLeverageGrid& leverageGrid, co
 			double sumP = 0.0;
 			for (size_t p = 0; p < rpaths[rp]; ++p) {
 				sobol.nextNormal(normalPoint);
-			
-				//if(p == 0) printf("normalPoint=%lf seed=%ud\n", normalPoint[0], seed);
-			
-				double dt = maturity / static_cast<double>(numSteps_);
-				//if(p == 0) printf("numSteps=%zu\n", numSteps_);
-				logSpots = process_.initialLogSpots();
-				variances = process_.get_v0s();
+
+				logSpots[0] = process_.initialLogSpots();
+				variances[0] = process_.get_v0s();
 				
 				for (size_t step = 0; step < numObs; ++step) {
 					// Generate standard normal increments
@@ -106,14 +103,17 @@ MCResult HestonSLVMCEngine::price(const MultiAssetLeverageGrid& leverageGrid, co
 						//Z[i] = normalPoint[step*nAssets+i];
 						Z[i] = normalPoint[base + i];
 					}
-				
-					process_.evolveStep(logSpots, variances, dt, leverageGrid[step], Z, psiCrit);
-				}
-				for (size_t j = 0; j < nAssets; ++j) {
-					spotsOut[j] = std::exp(logSpots[j]);
+					logSpots[step+1] = logSpots[step];
+					variances[step+1] = variances[step];
+					process_.evolveStep(logSpots[step+1], variances[step+1], dt, leverageGrid[step], Z, psiCrit);
 				}
 				
-				double pay = payoff(spotsOut);
+				for (size_t step = 0; step <= numObs; ++step) {
+					spotsOut[step] = logSpots[step].array().exp();
+				}
+				
+				auto [pay, tpay] = payoff(spotsOut, process_.initialSpots());//, process_.initialSpots());
+				double discountFactor = std::exp(-riskFreeRate * static_cast<double>(tpay) * dt);
 				double discountedPayoff = discountFactor * pay;
 				sumP += discountedPayoff;
 			}

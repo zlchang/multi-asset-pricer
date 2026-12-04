@@ -202,8 +202,9 @@ template <typename LocalVolFn> MCResult HestonSLVMCEngine::price_LV(LocalVolFn &
 		const size_t nAssets = process_.numAssets();
 		//size_t numObs = obsTimes.size();
 		const size_t numObs = numSteps_;
+		const double dt = maturity / static_cast<double>(numObs);
 		//double discountFactor = std::exp(-riskFreeRate * obsTimes.back());
-		double discountFactor = std::exp(-riskFreeRate * maturity);
+		//double discountFactor = std::exp(-riskFreeRate * maturity);
 
 		// Allocate storage for paths: path[0] = S_0, path[1] = S(t_1), etc.
 
@@ -213,9 +214,9 @@ template <typename LocalVolFn> MCResult HestonSLVMCEngine::price_LV(LocalVolFn &
 		size_t dim = nAssets*numObs;
 
 		auto run = [&](unsigned int seed, size_t npaths)->std::vector<double>{
-
-			Eigen::VectorXd logSpots(nAssets);
-			Eigen::VectorXd spotsOut(nAssets);
+			
+			PathMatrix logSpots(numObs + 1);
+			PathMatrix spotsOut(numObs + 1);
 
 			Eigen::VectorXd Z(nAssets);
 
@@ -238,10 +239,8 @@ template <typename LocalVolFn> MCResult HestonSLVMCEngine::price_LV(LocalVolFn &
 					sobol.nextNormal(normalPoint);
 			
 				//if(p == 0) printf("normalPoint=%lf seed=%ud\n", normalPoint[0], seed);
-			
-					double dt = maturity / static_cast<double>(numSteps_);
 				//if(p == 0) printf("numSteps=%zu\n", numSteps_);
-					logSpots = process_.initialLogSpots();
+					logSpots[0] = process_.initialLogSpots();
 					double elapsed = 0;
 					for (size_t step = 0; step < numObs; ++step) {
 						// Generate standard normal increments
@@ -252,15 +251,17 @@ template <typename LocalVolFn> MCResult HestonSLVMCEngine::price_LV(LocalVolFn &
 						}
 						//if(p < 5){
 						//printf("%lf %lf %lf\n", Z[0], Z[1], Z[2]);
-						//}				
-						process_.evolveStep(logSpots, dt, elapsed, localVolFn, Z);
+						//}	
+						logSpots[step+1] = logSpots[step];
+						process_.evolveStep(logSpots[step+1], dt, elapsed, localVolFn, Z);
 						elapsed += dt;
 					}
-					for (size_t j = 0; j < nAssets; ++j) {
-						spotsOut[j] = std::exp(logSpots[j]);
+					for (size_t step = 0; step <= numObs; ++step) {
+						spotsOut[step] = logSpots[step].array().exp();
 					}
 				
-					double pay = payoff(spotsOut);
+					auto [pay, tpay] = payoff(spotsOut, process_.initialSpots());
+					double discountFactor = std::exp(-riskFreeRate * static_cast<double>(tpay) * dt);
 					double discountedPayoff = discountFactor * pay;
 					sumP += discountedPayoff;
 				}

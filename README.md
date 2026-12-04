@@ -43,7 +43,7 @@ ctest --output-on-failure
 $dS_t = (r-q)S_tdt + \sqrt{v_t}S_tdW_t^S$ \
 $dv_t = \kappa(\theta-v_t)dt + \xi\sqrt{v_t}dW_t^v$ \
 $dW^SdW^v = \rho dt$ \
-$dW_t^s = dZ_t^1, \quad dW_t^v = \rho dZ_t^1\sqrt{1-\rho^2} dZ_t^2$ \
+$dW_t^s = dZ_t^1, \quad dW_t^v = \rho dZ_t^1 + \sqrt{1-\rho^2} dZ_t^2$ \
 Fella condition: $2\kappa\theta > \xi^2$
 ### Quadratic-Exponential (QE) Scheme (Andersen 2008)
 

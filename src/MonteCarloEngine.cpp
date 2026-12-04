@@ -100,7 +100,7 @@ MCResult MonteCarloEngine::priceSobol(const Payoff& payoff,
     //size_t totalPathsSimulated = numPaths_ * 2; // 2x due to antithetic pairing
 	size_t dim = nAssets*numObs;
 
-	auto run = [&](unsigned int seed, size_t npaths)->std::pair<double, double>{
+	auto run = [&](unsigned int seed, size_t npaths)->std::vector<double>{
 		Eigen::VectorXd spot1(nAssets);
 		Eigen::VectorXd spot2(nAssets);
 		
@@ -109,8 +109,6 @@ MCResult MonteCarloEngine::priceSobol(const Payoff& payoff,
 		SobolEngine sobol(dim, seed);
 		std::vector<double> normalPoint(dim, 0.0);
 		
-		double lSumPayoffs = 0.0;
-		double lSumSquaredPayoffs = 0.0;
 		const size_t nreps = 1u << 3;
 		const size_t nri = npaths/nreps;
 		const size_t nrr = npaths%nreps;
@@ -119,8 +117,10 @@ MCResult MonteCarloEngine::priceSobol(const Payoff& payoff,
 			rpaths[i] = nri + (i < nrr ? 1 : 0);
 		}
 		//std::normal_distribution<double> normDist(0.0, 1.0);
+		std::vector<double> repPrice(nreps, 0.0);
 		for(size_t rp = 0; rp < nreps; ++rp){
 			sobol.redraw();
+			double sumP = 0.;
 			for (size_t p = 0; p < rpaths[rp]; ++p) {
 				sobol.nextNormal(normalPoint);
 			
@@ -150,27 +150,27 @@ MCResult MonteCarloEngine::priceSobol(const Payoff& payoff,
 				double avgPayoff = 0.5 * (pay1 + pay2);
 			
 				double discountedPayoff = discountFactor * avgPayoff;
-				lSumPayoffs += discountedPayoff;
-				lSumSquaredPayoffs += discountedPayoff * discountedPayoff;
+				
+				sumP += discountedPayoff;
 			}
+			const double invM = 1.0 / static_cast<double>(rpaths[rp]);
+			repPrice[rp] = sumP * invM;
 		}
-		return std::pair<double, double>{lSumPayoffs, lSumSquaredPayoffs};	
+		return repPrice;	
     };
-	std::vector<std::future<std::pair<double, double>>> futures;
+	std::vector<std::future<std::vector<double>>> futures;
 	futures.reserve(nproc);
 	for(size_t i = 0; i < nproc; i++){
 		size_t nps = numPathProc + (i < numPathRemn ? 1:0);
 		futures.push_back(std::async(std::launch::async, run, seed_+i, nps));
 	}
+	std::vector<double> sumRepPrice;
 	for(auto &fut: futures){
-		auto [lSum, lSumSquared] = fut.get();
-		sumPayoffs += lSum;
-		sumSquaredPayoffs += lSumSquared;
+		std::vector<double> prc = fut.get();
+		for(auto rp: prc)
+			sumRepPrice.push_back(rp);
 	}
-    double mean = sumPayoffs / static_cast<double>(numPaths_);
-    double variance = (sumSquaredPayoffs / static_cast<double>(numPaths_)) - (mean * mean);
-    double stdError = std::sqrt(variance / static_cast<double>(numPaths_));
-
+    auto [mean, stdError] = MathUtils::summarizeScalar(sumRepPrice);
     return {mean, stdError};
 }
 MCResult MonteCarloEngine::pricePathDependent(const Payoff& payoff, 
@@ -198,7 +198,7 @@ MCResult MonteCarloEngine::pricePathDependent(const Payoff& payoff,
     double sumSquaredPayoffs = 0.0;
     //size_t totalPathsSimulated = numPaths_ * 2; // 2x due to antithetic pairing
 
-	auto run = [&](unsigned int seed, int npaths)->std::pair<double, double>{ 
+	auto run = [&](unsigned int seed, int npaths)->std::vector<double>{ 
 		// Allocate storage for paths: path[0] = S_0, path[1] = S(t_1), etc.
 		PathMatrix path1(numObs + 1);
 		PathMatrix path2(numObs + 1); // For antithetic variates
@@ -220,9 +220,10 @@ MCResult MonteCarloEngine::pricePathDependent(const Payoff& payoff,
 		for(size_t i = 0; i < nreps; i++){
 			rpaths[i] = nri + (i < nrr ? 1 : 0);
 		}
-		
+		std::vector<double> repPrice(nreps, 0.0);
 		for(size_t rp = 0; rp < nreps; ++rp){
 			sobol.redraw();
+			double sumP = 0;
 			for (size_t p = 0; p < rpaths[rp]; ++p) {
 				sobol.nextNormal(normalPoint);
 
@@ -258,27 +259,26 @@ MCResult MonteCarloEngine::pricePathDependent(const Payoff& payoff,
 				
 				double discountedPayoff = 0.5 * (discountFactor1 * pay1 + discountFactor2 * pay2);
 			
-				lSumPayoffs += discountedPayoff;
-				lSumSquaredPayoffs += discountedPayoff * discountedPayoff;
+				sumP += discountedPayoff;
 			}
+			const double invM = 1.0 / static_cast<double>(rpaths[rp]);
+			repPrice[rp] = sumP * invM;
 		}
-		return std::pair<double, double>{lSumPayoffs, lSumSquaredPayoffs};	
+		return repPrice;	
     };
-	std::vector<std::future<std::pair<double, double>>> futures;
+	std::vector<std::future<std::vector<double>>> futures;
 	futures.reserve(nproc);
 	for(size_t i = 0; i < nproc; i++){
 		size_t nps = numPathProc + (i < numPathRemn ? 1:0);
 		futures.push_back(std::async(std::launch::async, run, seed_+i, nps));
 	}
+	std::vector<double> sumRepPrice;
 	for(auto &fut: futures){
-		auto [lSum, lSumSquared] = fut.get();
-		sumPayoffs += lSum;
-		sumSquaredPayoffs += lSumSquared;
+		std::vector<double> prc = fut.get();
+		for(auto rp: prc)
+			sumRepPrice.push_back(rp);
 	}
-    double mean = sumPayoffs / static_cast<double>(numPaths_);
-    double variance = (sumSquaredPayoffs / static_cast<double>(numPaths_)) - (mean * mean);
-    double stdError = std::sqrt(variance / static_cast<double>(numPaths_));
-
+    auto [mean, stdError] = MathUtils::summarizeScalar(sumRepPrice);
     return {mean, stdError};
 }
 
@@ -308,7 +308,7 @@ MCResult MonteCarloEngine::priceBBridge(const Payoff& payoff,
     double sumSquaredPayoffs = 0.0;
     //size_t totalPathsSimulated = numPaths_ * 2; // 2x due to antithetic pairing
 
-	auto run = [&](unsigned int seed, int npaths)->std::pair<double, double>{ 
+	auto run = [&](unsigned int seed, int npaths) -> std::vector<double>{ 
 		// Allocate storage for paths: path[0] = S_0, path[1] = S(t_1), etc.
 		PathMatrix path1(numObs + 1);
 		PathMatrix path2(numObs + 1); // For antithetic variates
@@ -327,13 +327,14 @@ MCResult MonteCarloEngine::priceBBridge(const Payoff& payoff,
 		}
 
 		BrownianBridge bbridge(obsTimes);
-	
-		double lSumPayoffs = 0.0;
-		double lSumSquaredPayoffs = 0.0;
 		
 		Eigen::MatrixXd dZ(numObs, nAssets);
+		
+		std::vector<double> repPrice(nreps, 0.0);
+		
 		for(size_t rp = 0; rp < nreps; ++rp){
 			sobol.redraw();
+			double sumP = 0.0;
 			for (size_t p = 0; p < rpaths[rp]; ++p) {
 				sobol.nextNormal(normalPoint);
 
@@ -364,34 +365,33 @@ MCResult MonteCarloEngine::priceBBridge(const Payoff& payoff,
 				}
 
 				auto [pay1, t1] = payoff(path1, process_.initialSpots());
-				auto [pay2, t2] = payoff(path1, process_.initialSpots());
+				auto [pay2, t2] = payoff(path2, process_.initialSpots());
 				
 				const double discountFactor1 = std::exp(-riskFreeRate * obsTimes[t1-1]);
 				const double discountFactor2 = std::exp(-riskFreeRate * obsTimes[t2-1]);
 				
 				double discountedPayoff = 0.5 * (discountFactor1 * pay1 + discountFactor2 * pay2);
 			
-				lSumPayoffs += discountedPayoff;
-				lSumSquaredPayoffs += discountedPayoff * discountedPayoff;
+				sumP += discountedPayoff;
 			}
+			const double invM = 1.0 / static_cast<double>(rpaths[rp]);
+			repPrice[rp] = sumP * invM;
 		}
-		return std::pair<double, double>{lSumPayoffs, lSumSquaredPayoffs};	
+		return repPrice;		
     };
-	std::vector<std::future<std::pair<double, double>>> futures;
+	std::vector<std::future<std::vector<double>>> futures;
 	futures.reserve(nproc);
 	for(size_t i = 0; i < nproc; i++){
 		size_t nps = numPathProc + (i < numPathRemn ? 1:0);
 		futures.push_back(std::async(std::launch::async, run, seed_+i, nps));
 	}
+	std::vector<double> sumRepPrice;
 	for(auto &fut: futures){
-		auto [lSum, lSumSquared] = fut.get();
-		sumPayoffs += lSum;
-		sumSquaredPayoffs += lSumSquared;
+		std::vector<double> prc = fut.get();
+		for(auto rp: prc)
+			sumRepPrice.push_back(rp);
 	}
-    double mean = sumPayoffs / static_cast<double>(numPaths_);
-    double variance = (sumSquaredPayoffs / static_cast<double>(numPaths_)) - (mean * mean);
-    double stdError = std::sqrt(variance / static_cast<double>(numPaths_));
-
+    auto [mean, stdError] = MathUtils::summarizeScalar(sumRepPrice);
     return {mean, stdError};
 }
 
