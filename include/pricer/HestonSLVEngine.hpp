@@ -207,9 +207,6 @@ template <typename LocalVolFn> MCResult HestonSLVMCEngine::price_LV(LocalVolFn &
 		//double discountFactor = std::exp(-riskFreeRate * maturity);
 
 		// Allocate storage for paths: path[0] = S_0, path[1] = S(t_1), etc.
-
-		double sumPayoffs = 0.0;
-		double sumSquaredPayoffs = 0.0;
 		//size_t totalPathsSimulated = numPaths_ * 2; // 2x due to antithetic pairing
 		size_t dim = nAssets*numObs;
 

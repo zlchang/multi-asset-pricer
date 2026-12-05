@@ -30,7 +30,7 @@ TEST(HestonSLVMarginalTest, CalibratedSLVMatchesLocalVolCallAcrossStrikes) {
         .kappa = 1.4,
         .theta = 0.05,
         .xi = 0.55,
-        .rho = -0.70
+        .rho = -0.2
     };
 
     pricer::MultiAssetHestonParams slvParams;

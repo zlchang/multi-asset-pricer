@@ -11,14 +11,49 @@
 
 namespace pricer {
 
-
+class RandomEngine{
+	public:
+		explicit RandomEngine(size_t dim) : dim_(dim){}
+		virtual void nextUniform(std::vector<double>& out) = 0;
+		virtual void nextNormal(std::vector<double>& out) = 0;
+		size_t dim_;
+		virtual ~RandomEngine() = default;
+};
+class PseudoEngine : public RandomEngine{
+	public:
+		explicit PseudoEngine(size_t dim, uint64_t seed) : RandomEngine(dim), rng_(seed), scratchU_(dim, 0){}
+		
+		void nextUniform(std::vector<double>& out) {
+			if (out.size() != dim_) {
+				out.resize(dim_);
+			}
+			const double inv_denom = 1.0 / (static_cast<double>(rng_.max()) + 1.0);
+			for (size_t j = 0; j < dim_; ++j) {
+				uint64_t scrambled = rng_();
+				double u = scrambled * inv_denom;
+				//Keep strictly inside (0, 1)
+				out[j] = std::clamp(u, 1e-12, 1.0 - 1e-12);
+			}
+		}
+		void nextNormal(std::vector<double>& out) {
+			nextUniform(scratchU_);
+			if (out.size() != dim_) {
+				out.resize(dim_);
+			}
+		
+			for (size_t j = 0; j < dim_; ++j) {
+				out[j] = MathUtils::inverseNormCDF(scratchU_[j]);
+			}
+		}	
+	private:
+		std::mt19937_64 rng_;
+		std::vector<double> scratchU_;
+};
 //Boost.Random's sobol engine.
-class SobolEngine {
+class SobolEngine : public RandomEngine{
 public:
-    explicit SobolEngine(size_t dim) : dim_(dim), engine_(dim){
-    }
-	explicit SobolEngine(size_t dim, uint64_t seed) : dim_(dim), engine_(dim), rng_(seed), dist_(0., 1.0), 
-	shiftU_(dim, 0.), scratchU_(dim, 0.){
+	explicit SobolEngine(size_t dim, uint64_t seed) : RandomEngine(dim), engine_(dim), rng_(seed), 
+	shiftU_(dim, 0), scratchU_(dim, 0.){
     }
 	size_t dimension() const noexcept { return dim_; }
 
@@ -27,10 +62,11 @@ public:
     }
 	void redraw(){
 		for (size_t j = 0; j < dim_; ++j) {
-			shiftU_[j] = dist_(rng_);
+			//shiftU_[j] = dist_(rng_);
+			shiftU_[j] = rng_();
 			//printf("shift=%lf\n", shiftU_[j]);
 		}
-		//reset();
+		reset();
 	}
 
     // Writes dim_ uniform values in [0, 1) into out
@@ -38,11 +74,24 @@ public:
 		if (out.size() != dim_) {
             out.resize(dim_);
         }
-
-		boost::random::uniform_01<double> dist;
-		// Generates a Cranley-Patterson shifted Sobol point in [0, 1)^dim
+		// Random Digital Shift
+		const double inv_denom = 1.0 / (static_cast<double>(engine_.max()) + 1.0);
         for (size_t j = 0; j < dim_; ++j) {
-            double u = dist(engine_)+shiftU_[j];
+			uint64_t scrambled = engine_() ^ shiftU_[j];
+			double u = scrambled * inv_denom;
+            // Keep strictly inside (0, 1) so inverseNormCDF never hits +-inf
+            out[j] = std::clamp(u, 1e-12, 1.0 - 1e-12);
+        }
+    }
+	// Generates a Cranley-Patterson shifted Sobol point in [0, 1)^dim
+    void nextUniformCP(std::vector<double>& out) {
+		if (out.size() != dim_) {
+            out.resize(dim_);
+        }
+		const double inv_denom = 1.0 / (static_cast<double>(engine_.max()) + 1.0);
+        for (size_t j = 0; j < dim_; ++j) {
+			double u = static_cast<double>(engine_()) * inv_denom 
+				+ static_cast<double>(shiftU_[j])/(static_cast<double>(rng_.max())+1.0);
 			if (u >= 1.0) {
 				u -= 1.0;
 			}
@@ -62,14 +111,10 @@ public:
 	}
 
 private:
-    size_t dim_;
-	boost::random::sobol engine_;
+	boost::random::sobol_engine<uint64_t, 64> engine_;
 	std::mt19937_64 rng_;
+	std::vector<uint64_t> shiftU_;
 	std::vector<double> scratchU_;
-	//std::vector<double> sobolU_;
-	std::vector<double> shiftU_;
-	std::uniform_real_distribution<double> dist_;
-
 };
 
 } // namespace pricer

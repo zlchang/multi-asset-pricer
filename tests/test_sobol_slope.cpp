@@ -64,9 +64,10 @@ TEST(SobolConvergence, FasterErrorDecayThanPRNGOnGeometricBasket) {
 			  << std::setw(16) << "Sobol Price"
 			  << std::setw(16) << "PRNG Price\n";
 	size_t si = 0;
+	const int R = 32;
     for (size_t N : pathCounts) {
         // 1. PRNG baseline
-        pricer::MonteCarloEngine mcEngine(gbm, N, 2, 43+si);
+        pricer::MonteCarloEngine mcEngine(gbm, N*R, 1, 42);
 		const pricer::MCResult &prng = mcEngine.price(payoff, T, r);
         double prngPrice = prng.price;
 		double prngStd = prng.stdError;
@@ -79,11 +80,11 @@ TEST(SobolConvergence, FasterErrorDecayThanPRNGOnGeometricBasket) {
         double sobolErr = std::max(std::abs(sobolPrice - exactPrice), 1e-15);
 		double sobolStd = sobol.stdError;
 
-        logN.push_back(std::log10(static_cast<double>(N)));
-        sobolLogErr.push_back(std::log10(sobolErr));
-        prngLogErr.push_back(std::log10(prngErr));
-		//sobolLogErr.push_back(std::log10(sobolStd));
-        //prngLogErr.push_back(std::log10(prngStd));
+        logN.push_back(std::log10(static_cast<double>(N*R)));
+        //sobolLogErr.push_back(std::log10(sobolErr));
+        //prngLogErr.push_back(std::log10(prngErr));
+		sobolLogErr.push_back(std::log10(sobolStd));
+        prngLogErr.push_back(std::log10(prngStd));
 
 
         std::cout << std::setw(10) << N

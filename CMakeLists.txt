@@ -46,6 +46,14 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(Boost)
 
+find_package(Python COMPONENTS Interpreter Development.Module REQUIRED)
+execute_process(
+    COMMAND "${Python_EXECUTABLE}" -m nanobind --cmake_dir
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    OUTPUT_VARIABLE nanobind_ROOT
+)
+find_package(nanobind CONFIG REQUIRED)
+
 # Core Library
 add_library(pricer_core
     src/Process.cpp
@@ -56,6 +64,12 @@ add_library(pricer_core
 )
 target_include_directories(pricer_core PUBLIC include)
 target_link_libraries(pricer_core PUBLIC Eigen3::Eigen Boost::headers)
+# nanobind Sobol module target
+nanobind_add_module(
+    pricer_ext
+    src/python/pricer_binding.cpp
+)
+target_link_libraries(pricer_ext PRIVATE pricer_core)
 
 # Unit Tests
 enable_testing()

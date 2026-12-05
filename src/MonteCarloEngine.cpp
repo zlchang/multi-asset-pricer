@@ -22,14 +22,14 @@ MCResult MonteCarloEngine::price(const Payoff& payoff, double maturity, double r
     //std::seed_seq seq{seed_};
 	//std::vector<unsigned int> thread_seeds(nproc);
     //seq.generate(thread_seeds.begin(), thread_seeds.end());
-
+	size_t nAssets = process_.numAssets();
+	size_t dim = nAssets*numSteps_;
+	
     double sumPayoffs = 0.0;
     double sumSquaredPayoffs = 0.0;
 
 	auto run = [&](unsigned int seed, size_t npaths)->std::pair<double, double>{
-		std::mt19937_64 rng(seed);
-		size_t nAssets = process_.numAssets();
-		std::normal_distribution<double> normDist(0.0, 1.0);
+		
 		// Pre-allocate vectors outside the simulation loop to avoid heap fragmentation
 		Eigen::VectorXd spots(nAssets);
 		Eigen::VectorXd Z(nAssets);
@@ -38,12 +38,16 @@ MCResult MonteCarloEngine::price(const Payoff& payoff, double maturity, double r
 		double discountFactor = std::exp(-riskFreeRate * maturity);
 		double localSumPayoffs = 0.0;
 		double localSumSquaredPayoffs = 0.0;
+		
+		PseudoEngine pseudo(dim, seed);
+		std::vector<double> normalPoint(dim, 0.0);
 
 		for(size_t p = 0; p < npaths; ++p){
+			pseudo.nextNormal(normalPoint);
 			spots = process_.initialSpots();
 			for (size_t step = 0; step < numSteps_; ++step) {
 				for (size_t i = 0; i < nAssets; ++i) {
-					Z[i] = normDist(rng);
+					Z[i] = normalPoint[step*nAssets+i];
 				}
 				process_.evolveStep(spots, dt, Z);
 			}	
@@ -101,15 +105,15 @@ MCResult MonteCarloEngine::priceSobol(const Payoff& payoff,
 	size_t dim = nAssets*numObs;
 
 	auto run = [&](unsigned int seed, size_t npaths)->std::vector<double>{
-		Eigen::VectorXd spot1(nAssets);
-		Eigen::VectorXd spot2(nAssets);
+		Eigen::VectorXd spot(nAssets);
+		//Eigen::VectorXd spot2(nAssets);
 		
 		Eigen::VectorXd Z(nAssets);
 
 		SobolEngine sobol(dim, seed);
 		std::vector<double> normalPoint(dim, 0.0);
 		
-		const size_t nreps = 1u << 3;
+		const size_t nreps = 1u << 2;
 		const size_t nri = npaths/nreps;
 		const size_t nrr = npaths%nreps;
 		std::vector<size_t> rpaths(nreps);
@@ -124,32 +128,33 @@ MCResult MonteCarloEngine::priceSobol(const Payoff& payoff,
 			for (size_t p = 0; p < rpaths[rp]; ++p) {
 				sobol.nextNormal(normalPoint);
 			
-				//if(p == 0) printf("normalPoint=%lf seed=%ud\n", normalPoint[0], seed);
+				//if(p == 0) printf("normalPoint=%lf %lf seed=%u\n", normalPoint[0], normalPoint[1], seed);
 			
 				double dt = maturity / static_cast<double>(numSteps_);
 				//if(p == 0) printf("numSteps=%zu\n", numSteps_);
-				spot1 = process_.initialSpots();
-				spot2 = process_.initialSpots();
+				spot = process_.initialSpots();
+				//spot2 = process_.initialSpots();
 				for (size_t step = 0; step < numObs; ++step) {
 					// Generate standard normal increments
 					for (size_t i = 0; i < nAssets; ++i) {
-						//Z[i] = normalPoint[step*nAssets+i];
-						Z[i] = normalPoint[i*numObs+step];
+						Z[i] = normalPoint[step*nAssets+i];
+						//Z[i] = normalPoint[i*numObs+step];
 					}
 					//if(p < 5){
 						//printf("%lf %lf %lf\n", Z[0], Z[1], Z[2]);
 					//}
 				
-					process_.evolveStep(spot1, dt, Z);
-					process_.evolveStep(spot2, dt, -Z);
+					process_.evolveStep(spot, dt, Z);
+					//process_.evolveStep(spot2, dt, -Z);
 				}
 
-				double pay1 = payoff(spot1);
-				double pay2 = payoff(spot2);
+				double pay = payoff(spot);
+				//double pay2 = payoff(spot2);
 
-				double avgPayoff = 0.5 * (pay1 + pay2);
+				//double avgPayoff = 0.5 * (pay1 + pay2);
 			
-				double discountedPayoff = discountFactor * avgPayoff;
+				//double discountedPayoff = discountFactor * avgPayoff;
+				double discountedPayoff = discountFactor * pay;
 				
 				sumP += discountedPayoff;
 			}
@@ -213,7 +218,7 @@ MCResult MonteCarloEngine::pricePathDependent(const Payoff& payoff,
 		SobolEngine sobol(dim, seed);
 		std::vector<double> normalPoint(dim, 0.0);
 		
-		const size_t nreps = 1u << 3;
+		const size_t nreps = 1u << 2;
 		const size_t nri = npaths/nreps;
 		const size_t nrr = npaths%nreps;
 		std::vector<size_t> rpaths(nreps);
@@ -318,7 +323,7 @@ MCResult MonteCarloEngine::priceBBridge(const Payoff& payoff,
 		SobolEngine sobol(dim, seed);
 		std::vector<double> normalPoint(dim, 0.0);
 		
-		const size_t nreps = 1u << 3;
+		const size_t nreps = 1u << 2;
 		const size_t nri = npaths/nreps;
 		const size_t nrr = npaths%nreps;
 		std::vector<size_t> rpaths(nreps);
