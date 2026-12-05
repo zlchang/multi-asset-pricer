@@ -9,26 +9,6 @@
 #include <iostream>
 #include <iomanip>
 
-// Simple linear regression slope on (x, y) vectors
-double linearSlope(const std::vector<double>& x, const std::vector<double>& y) {
-    const size_t n = x.size();
-    double meanX = 0.0, meanY = 0.0;
-    for (size_t i = 0; i < n; ++i) {
-        meanX += x[i];
-        meanY += y[i];
-    }
-    meanX /= static_cast<double>(n);
-    meanY /= static_cast<double>(n);
-
-    double num = 0.0, den = 0.0;
-    for (size_t i = 0; i < n; ++i) {
-        double dx = x[i] - meanX;
-        num += dx * (y[i] - meanY);
-        den += dx * dx;
-    }
-    return num / den;
-}
-
 TEST(SobolConvergence, FasterErrorDecayThanPRNGOnGeometricBasket) {
     pricer::MarketParams params;
     params.spots = Eigen::Vector3d(100.0, 105.0, 95.0);
@@ -95,8 +75,8 @@ TEST(SobolConvergence, FasterErrorDecayThanPRNGOnGeometricBasket) {
 		si++;
     }
 
-    double sobolSlope = linearSlope(logN, sobolLogErr);
-    double prngSlope = linearSlope(logN, prngLogErr);
+    double sobolSlope = pricer::MathUtils::linearSlope(logN, sobolLogErr);
+    double prngSlope = pricer::MathUtils::linearSlope(logN, prngLogErr);
 
     std::cout << "Empirical log-log slopes -> Sobol: " << sobolSlope
               << ", PRNG: " << prngSlope << "\n";

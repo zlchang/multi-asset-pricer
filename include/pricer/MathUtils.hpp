@@ -39,7 +39,7 @@ public:
 
     return S1 * std::exp(-q1 * T) * pricer::MathUtils::normCDF(d1)
          - S2 * std::exp(-q2 * T) * pricer::MathUtils::normCDF(d2);
-}
+	}
 
 	static double analyticalGeometricBasketCall(const Eigen::Vector3d& spots,
 									const Eigen::Vector3d& dividends,
@@ -73,7 +73,7 @@ public:
 
     return g0 * std::exp(-qG * T) * pricer::MathUtils::normCDF(d1)
          - strike * std::exp(-r * T) * pricer::MathUtils::normCDF(d2);
-}
+	}
    static std::pair<double, double> summarizeScalar(const std::vector<double>& vals){
 	   size_t num = vals.size();
         double mean = 0.0;
@@ -110,8 +110,25 @@ public:
         return {mean, se};
     };
 
+	// Simple linear regression slope on (x, y) vectors
+	static double linearSlope(const std::vector<double>& x, const std::vector<double>& y) {
+    const size_t n = x.size();
+    double meanX = 0.0, meanY = 0.0;
+    for (size_t i = 0; i < n; ++i) {
+        meanX += x[i];
+        meanY += y[i];
+    }
+    meanX /= static_cast<double>(n);
+    meanY /= static_cast<double>(n);
 
+    double num = 0.0, den = 0.0;
+    for (size_t i = 0; i < n; ++i) {
+        double dx = x[i] - meanX;
+        num += dx * (y[i] - meanY);
+        den += dx * dx;
+    }
+    return num / den;
+	}
 };
-
 } // namespace pricer
 
