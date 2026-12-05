@@ -3,6 +3,7 @@
 # Dependencies and build outputs
 build/
 .codelite/
+.DS_Store
 *.sh
 *.workspace
 Testing/

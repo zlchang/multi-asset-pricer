@@ -39,8 +39,8 @@ cmake --build build -j \
 cd build \
 ctest --output-on-failure
 ## Pseudorandom numbers vs. Sobol quasi sequence
-Comparison of random generators: PRNs, Sobol sequence with Cranley-Patterson shift, and Sobol sequence with bit Xor
-![Comparison of PRNS, Sobol(Cranley-Patterson shift) and Sobol (bit Xor shift)](images/sobol_vs_prng.png)
+Comparison of random generators: PRNs, Sobol sequence with Cranley-Patterson shift, and Sobol sequence with bit Xor scrambling
+![Comparison of PRNS, Sobol(CP shift) and Sobol (bit Xor)](images/sobol_vs_prng.png)
 ## Heston volatility model (without a local-volatility leverage surface)
 $dS_t = (r-q)S_tdt + \sqrt{v_t}S_tdW_t^S$ \
 $dv_t = \kappa(\theta-v_t)dt + \xi\sqrt{v_t}dW_t^v$ \
