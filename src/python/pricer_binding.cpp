@@ -2,6 +2,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <vector>
+#include <stdexcept>
+#include <memory>
+#include <string>
 
 #include <nanobind/nanobind.h>
 #include <nanobind/ndarray.h>
@@ -14,12 +17,16 @@
 #include "pricer/Process.hpp"
 #include "pricer/Payoff.hpp"
 #include "pricer/MonteCarloEngine.hpp"
+#include "pricer/BrownianBridge.hpp"
+
 
 
 namespace nb = nanobind;
 using namespace nb::literals;
 
 using namespace pricer;
+
+using DoubleArray1D = nb::ndarray<double, nb::ndim<1>, nb::c_contig, nb::device::cpu>;
 
 static nb::ndarray<nb::numpy, double, nb::ndim<1>> toNumpy1D(std::vector<double>* vec) {
     nb::capsule owner(vec, [](void* p) noexcept {
@@ -72,7 +79,29 @@ struct PyDifferentiablePayoff : DifferentiablePayoff {
 };
 
 NB_MODULE(pricer_ext, m) {
-    m.doc() = "Nanobind bindings for MathUtils, Monte Carlo Payoff, multivariate GBM pricer, PseudoEngine, and SobolEngine";
+    m.doc() = "Nanobind bindings for BrownianBridge, MathUtils, Monte Carlo Payoff, multivariate GBM pricer, PseudoEngine, and SobolEngine";
+
+  nb::class_<pricer::BrownianBridge>(m, "BrownianBridge")
+        .def(nb::init<const std::vector<double>&>(), "times"_a)
+        .def_prop_ro("num_steps", &pricer::BrownianBridge::numSteps)
+        .def("transform_increments", [](const pricer::BrownianBridge& self, DoubleArray1D z_slice) {
+            if (z_slice.shape(0) != self.numSteps()) {
+                throw std::invalid_argument(
+                    "z_slice length (" + std::to_string(z_slice.shape(0)) +
+                    ") must match num_steps (" + std::to_string(self.numSteps()) + ")."
+                );
+            }
+
+            // Use unique_ptr for exception safety before handing off to the capsule
+            auto increments = std::make_unique<std::vector<double>>();
+
+            {
+                nb::gil_scoped_release release;
+                self.transformIncrements(z_slice.data(), *increments);
+            }
+
+            return toNumpy1D(increments.release());
+        }, "z_slice"_a, "Transform standard normal draws into Brownian bridge increments.");
 
 	nb::class_<MonteCarloEngine>(m, "MonteCarloEngine")
     // keep_alive<1, 2> ensures 'process' (arg 2) stays alive as long as 'self' (arg 1) exists
