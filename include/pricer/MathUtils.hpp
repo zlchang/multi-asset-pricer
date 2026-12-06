@@ -111,7 +111,7 @@ public:
     };
 
 	// Simple linear regression slope on (x, y) vectors
-	static double linearSlope(const std::vector<double>& x, const std::vector<double>& y) {
+	static std::pair<double, double> linearSlope(const std::vector<double>& x, const std::vector<double>& y) {
     const size_t n = x.size();
     double meanX = 0.0, meanY = 0.0;
     for (size_t i = 0; i < n; ++i) {
@@ -127,7 +127,7 @@ public:
         num += dx * (y[i] - meanY);
         den += dx * dx;
     }
-    return num / den;
+    return {num / den, meanY - meanX * num / den};
 	}
 };
 } // namespace pricer

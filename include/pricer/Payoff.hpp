@@ -17,7 +17,9 @@ class Payoff {
 public:
     virtual ~Payoff() = default;
     // Evaluates payoff given asset prices at maturity S_T
-    virtual double operator()(const Eigen::VectorXd& terminalSpots) const = 0;
+    virtual double operator()(const Eigen::VectorXd& terminalSpots) const{
+		return operator()(PathMatrix{terminalSpots}, terminalSpots).first;
+	}
 	virtual std::pair<double, size_t> operator()(const PathMatrix& path, const Eigen::VectorXd& initialSpots) const = 0;
 };
 // Interface for payoffs that support pathwise partial derivatives w.r.t. terminal spots S_T
@@ -32,10 +34,11 @@ public:
 // Exchange Option: max(S_1(T) - S_2(T), 0)
 class MargrabeExchangePayoff : public Payoff {
 public:
-    double operator()(const Eigen::VectorXd& terminalSpots) const override {
-        return std::max(terminalSpots[0] - terminalSpots[1], 0.0);
-    }
-	std::pair<double, size_t> operator()(const PathMatrix& path, const Eigen::VectorXd& initialSpots) const override { return {operator()(path.back()), path.size()-1};};
+	using Payoff::operator();
+	std::pair<double, size_t> operator()(const PathMatrix& path, const Eigen::VectorXd& initialSpots) const override { 
+		const Eigen::VectorXd &terminalSpots = path.back();
+		return {std::max(terminalSpots[0] - terminalSpots[1], 0.0), path.size()-1};
+	}
 };
 
 class EuropeanCallPayoff : public Payoff {
@@ -43,23 +46,24 @@ private:
     double strike_;
 public:
     explicit EuropeanCallPayoff(double strike) : strike_(strike) {}
-    
-    double operator()(const Eigen::VectorXd& terminalSpots) const override {
-        return std::max(terminalSpots[0] - strike_, 0.0);
-    }
-	std::pair<double, size_t> operator()(const PathMatrix& path, const Eigen::VectorXd& initialSpots) const override { return {operator()(path.back()), path.size()-1};};
+    using Payoff::operator();
+	std::pair<double, size_t> operator()(const PathMatrix& path, const Eigen::VectorXd& initialSpots) const override { 
+		const Eigen::VectorXd &terminalSpots = path.back();
+		return {std::max(terminalSpots[0] - strike_, 0.0), path.size()-1};
+	}
 };
 
 class EuropeanPutPayoff : public Payoff {
 private:
     double strike_;
 public:
+	using Payoff::operator();
     explicit EuropeanPutPayoff(double strike) : strike_(strike) {}
     
-    double operator()(const Eigen::VectorXd& terminalSpots) const override {
-        return std::max(strike_ - terminalSpots[0], 0.0);
-    }
-	std::pair<double, size_t> operator()(const PathMatrix& path, const Eigen::VectorXd& initialSpots) const override { return {operator()(path.back()), path.size()-1};};
+	std::pair<double, size_t> operator()(const PathMatrix& path, const Eigen::VectorXd& initialSpots) const override { 
+		const Eigen::VectorXd &terminalSpots = path.back();
+		return {std::max(strike_ - terminalSpots[0], 0.0), path.size()-1};
+	}
 };
 
 class GeometricBasketCallPayoff : public DifferentiablePayoff {
@@ -75,13 +79,11 @@ private:
     }
 public:
     explicit GeometricBasketCallPayoff(double strike) : strike_(strike) {}
-
-    double operator()(const Eigen::VectorXd& terminalSpots) const override {
-        double geomMean = geometricMean(terminalSpots);
-        return std::max(geomMean - strike_, 0.0);
-    }
-	std::pair<double, size_t> operator()(const PathMatrix& path, const Eigen::VectorXd& initialSpots) const override { 
-		return {operator()(path.back()), path.size()-1};
+	using Payoff::operator();
+	std::pair<double, size_t> operator()(const PathMatrix& path, const Eigen::VectorXd& initialSpots) const override {
+		const Eigen::VectorXd &terminalSpots = path.back();
+		double geomMean = geometricMean(terminalSpots);
+		return {std::max(geomMean - strike_, 0.0), path.size()-1};
 	}
 	void spotGradient(const Eigen::VectorXd& spots, Eigen::VectorXd& gradSpots) const override {
 		const Eigen::Index d = spots.size();
@@ -117,9 +119,7 @@ public:
           protectionBarrier_(protectionBarrier),
           couponRatePerYear_(couponRate),
           nominal_(nominal) {}
-	double operator()(const Eigen::VectorXd& terminalSpots) const override { 		
-		return operator()(PathMatrix{terminalSpots}, terminalSpots).first;
-	}
+	using Payoff::operator();
 	std::pair<double, size_t> operator()(const PathMatrix& path, const Eigen::VectorXd& initialSpots) const override {
 		return evaluate(path, initialSpots);
 	}

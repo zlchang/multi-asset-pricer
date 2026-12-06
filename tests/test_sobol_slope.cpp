@@ -75,8 +75,8 @@ TEST(SobolConvergence, FasterErrorDecayThanPRNGOnGeometricBasket) {
 		si++;
     }
 
-    double sobolSlope = pricer::MathUtils::linearSlope(logN, sobolLogErr);
-    double prngSlope = pricer::MathUtils::linearSlope(logN, prngLogErr);
+    double sobolSlope = pricer::MathUtils::linearSlope(logN, sobolLogErr).first;
+    double prngSlope = pricer::MathUtils::linearSlope(logN, prngLogErr).first;
 
     std::cout << "Empirical log-log slopes -> Sobol: " << sobolSlope
               << ", PRNG: " << prngSlope << "\n";

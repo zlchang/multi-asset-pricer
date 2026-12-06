@@ -32,7 +32,7 @@ TEST(HestonAutocallable, AutocallableGBMHestonSLV) {
 	pricer::WorstOfAutocallablePayoff autocall(obsTimes, 1.00, 0.65, 0.10, 100.0);
 	
 	pricer::MonteCarloEngine engine(gbm, 1u << 12, numObsDates, 42);
-	const auto gbmStats = engine.priceBBridge(autocall, obsTimes, r);
+	const auto gbmStats = engine.pricePathDependent(autocall, obsTimes, r, true);
 
 	pricer::MultiAssetHestonParams h_params;
     h_params.spots = params.spots;

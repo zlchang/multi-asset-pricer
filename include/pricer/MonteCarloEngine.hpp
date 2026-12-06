@@ -20,10 +20,9 @@ public:
     MonteCarloEngine(const MultivariateGBM& process, size_t numPaths, size_t numSteps, unsigned int seed = 42)
         : process_(process), numPaths_(numPaths), numSteps_(numSteps), seed_(seed) {}
 
-    MCResult price(const Payoff& payoff, double maturity, double riskFreeRate) const;
-	MCResult pricePathDependent(const Payoff& payoff, const std::vector<double>& obsTimes, double riskFreeRate) const;
-	MCResult priceSobol(const Payoff& payoff, double maturity, double riskFreeRate) const;
-	MCResult priceBBridge(const Payoff& payoff, const std::vector<double>& obsTimes, double riskFreeRate) const;
+    MCResult price(const Payoff& payoff, double maturity, double riskFreeRate, bool flag_anti = false) const;
+	MCResult pricePathDependent(const Payoff& payoff, const std::vector<double>& obsTimes, double riskFreeRate, bool flag_bbridge = true, bool flag_anti = false) const;
+	MCResult priceSobol(const Payoff& payoff, double maturity, double riskFreeRate, bool flag_bbridge = true, bool flag_anti = false) const;
 };
 
 } // namespace pricer

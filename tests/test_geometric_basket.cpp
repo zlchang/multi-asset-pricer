@@ -28,9 +28,21 @@ TEST(GeometricBasketBenchmark, ThreeAssetsMatchAnalyticalWithin3StdErrors) {
     pricer::MonteCarloEngine engine(gbm,  1u<<18, 4, 42);
 
     const pricer::MCResult res = engine.priceSobol(payoff, T, r);
-	std::cout << std::setw(16) << res.price
+	std::cout <<"Sobol: "<< std::setw(16) << res.price
                   << std::setw(16) << res.stdError
+                  << std::setw(16) << exactPrice << "\n";
+	bool antithetic = true;
+	const pricer::MCResult res_anti = engine.price(payoff, T, r, antithetic);
+	std::cout <<"Antithetic variate: "<< std::setw(16) << res_anti.price
+                  << std::setw(16) << res_anti.stdError
+                  << std::setw(16) << exactPrice << "\n";
+				  
+	const pricer::MCResult res_prn = engine.price(payoff, T, r, false);
+	std::cout <<"PRNs: "<< std::setw(16) << res_prn.price
+                  << std::setw(16) << res_prn.stdError
                   << std::setw(16) << exactPrice << "\n";
 
     EXPECT_NEAR(res.price, exactPrice, 3.0 * res.stdError);
+	EXPECT_NEAR(res_anti.price, exactPrice, 3.0 * res_anti.stdError);
+	EXPECT_NEAR(res_prn.price, exactPrice, 3.0 * res_prn.stdError);
 }
