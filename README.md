@@ -19,53 +19,50 @@ $dW_t^s = dZ_t^1, \quad dW_t^v = \rho dZ_t^1 + \sqrt{1-\rho^2} dZ_t^2$ \
 Fella condition: $2\kappa\theta > \xi^2$
 ### Quadratic-Exponential (QE) Scheme (Andersen 2008)
 === DIRECTORY TREE ===
-.
-  |-- CMakeLists.txt
-  |-- images
-  |  |-- log-log-slope.png
-  |  |-- log-log-slope-autocall.png
-  |  |-- sobol_vs_prng.png
-  |-- include
-  |  |-- pricer
-  |  |  |-- MonteCarloEngine.hpp
-  |  |  |-- MathUtils.hpp
-  |  |  |-- TwoAssetADI.hpp
-  |  |  |-- DupireLocalVol.hpp
-  |  |  |-- HestonEngine.hpp
-  |  |  |-- Payoff.hpp
-  |  |  |-- BlackScholesCN.hpp
-  |  |  |-- HestonSLVEngine.hpp
-  |  |  |-- MonteCarloGreeks.hpp
-  |  |  |-- Process.hpp
-  |  |  |-- BrownianBridge.hpp
-  |  |  |-- RandomizedSobol.hpp
-  |-- tests
-  |  |-- test_two_asset_adi.cpp
-  |  |-- test_sobol_slope.cpp
-  |  |-- test_geometric_basket.cpp
-  |  |-- test_pathwise_lrm.cpp
-  |  |-- test_pde_rqmc_1d.cpp
-  |  |-- test_heston_autocall.cpp
-  |  |-- test_bridge_autocall.cpp
-  |  |-- test_margrabe.cpp
-  |  |-- test_autocall.cpp
-  |  |-- test_lrm_fd_autocall.cpp
-  |  |-- test_heston_slv.cpp
-  |  |-- test_heston_geometric_basket.cpp
-  |-- README.md
-  |-- pricer_test.ipynb
-  |-- src
-  |  |-- MonteCarloGreeks.cpp
-  |  |-- Process.cpp
-  |  |-- python
-  |  |  |-- pricer_binding.cpp
-  |  |-- HestonSLVEngine.cpp
-  |  |-- HestonEngine.cpp
-  |  |-- MonteCarloEngine.cpp
-cmake -S . -B build -G "Ninja" -DCMAKE_BUILD_TYPE=Debug
-cmake --build build -j
-cd build
+.\
+  |-- CMakeLists.txt\
+  |-- images\
+  |  |-- log-log-slope.png\
+  |  |-- log-log-slope-autocall.png\
+  |  |-- sobol_vs_prng.png\
+  |-- include\
+  |  |-- pricer\
+  |  |  |-- MonteCarloEngine.hpp\
+  |  |  |-- MathUtils.hpp\
+  |  |  |-- TwoAssetADI.hpp\
+  |  |  |-- DupireLocalVol.hpp\
+  |  |  |-- HestonEngine.hpp\
+  |  |  |-- Payoff.hpp\
+  |  |  |-- BlackScholesCN.hpp\
+  |  |  |-- HestonSLVEngine.hpp\
+  |  |  |-- MonteCarloGreeks.hpp\
+  |  |  |-- Process.hpp\
+  |  |  |-- BrownianBridge.hpp\
+  |  |  |-- RandomizedSobol.hpp\
+  |-- tests\
+  |  |-- test_two_asset_adi.cpp\
+  |  |-- test_sobol_slope.cpp\
+  |  |-- test_geometric_basket.cpp\
+  |  |-- test_pathwise_lrm.cpp\
+  |  |-- test_pde_rqmc_1d.cpp\
+  |  |-- test_heston_autocall.cpp\
+  |  |-- test_bridge_autocall.cpp\
+  |  |-- test_margrabe.cpp\
+  |  |-- test_autocall.cpp\
+  |  |-- test_lrm_fd_autocall.cpp\
+  |  |-- test_heston_slv.cpp\
+  |  |-- test_heston_geometric_basket.cpp\
+  |-- README.md\
+  |-- pricer_test.ipynb\
+  |-- src\
+  |  |-- MonteCarloGreeks.cpp\
+  |  |-- Process.cpp\
+  |  |-- python\
+  |  |  |-- pricer_binding.cpp\
+  |  |-- HestonSLVEngine.cpp\
+  |  |-- HestonEngine.cpp\
+  |  |-- MonteCarloEngine.cpp\
+cmake -S . -B build -G "Ninja" -DCMAKE_BUILD_TYPE=Debug \
+cmake --build build -j \
+cd build \
 ctest --output-on-failure
-
-
-
