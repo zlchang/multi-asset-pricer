@@ -121,7 +121,7 @@ MCResult MonteCarloEngine::pricePathDependent(const Payoff& payoff,
 		SobolEngine sobol(dim, seed);
 		std::vector<double> normalPoint(dim, 0.0);
 		
-		const size_t nreps = 1u << 2;
+		const size_t nreps = (32+1)/nproc;
 		const size_t nri = npaths/nreps;
 		const size_t nrr = npaths%nreps;
 		std::vector<size_t> rpaths(nreps);

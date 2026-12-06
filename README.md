@@ -2,7 +2,7 @@
 Comparison of random generators: PRNs, Sobol sequence with Cranley-Patterson shift, and Sobol sequence with bit Xor scrambling
 ![Comparison of PRNS, Sobol(CP shift) and Sobol (bit Xor)](images/sobol_vs_prng.png)
 ## Geometric Brown Motion (GBM)
-### LogN-LogE convergence using PRNs, PRNs with antithetic variate, Sobol, Sobol with Brownian Bridge, and Sobol with Brownian Bridge and antithetical variate
+### LogN-LogE convergence using PRNs, PRNs with antithetic variate, Sobol, Sobol with Brownian Bridge, and Sobol with Brownian Bridge and antithetical variate (32 replica for Sobol sequence)
 #### Example: 3-asset, initial price: [100, 105, 95], rates: [0.04, 0.04, 0.04], dividends: [0.015, 0.02, 0.1], volatilities: [0.18, 0.24, 0.22], and correlation: [[1.0,  0.5,  0.3], [0.5,  1.0,  0.4], [0.3,  0.4,  1.0]]
 Log(Error, Std) vs. Log(Number of paths) for 2-step geometric basket
 
@@ -16,7 +16,7 @@ $dS_t = (r-q)S_tdt + \sqrt{v_t}S_tdW_t^S$ \
 $dv_t = \kappa(\theta-v_t)dt + \xi\sqrt{v_t}dW_t^v$ \
 $dW^SdW^v = \rho dt$ \
 $dW_t^s = dZ_t^1, \quad dW_t^v = \rho dZ_t^1 + \sqrt{1-\rho^2} dZ_t^2$ \
-Fella condition: $2\kappa\theta > \xi^2$
+Feller condition: $2\kappa\theta > \xi^2$
 ### Quadratic-Exponential (QE) Scheme (Andersen 2008)
 === DIRECTORY TREE ===
 .\
