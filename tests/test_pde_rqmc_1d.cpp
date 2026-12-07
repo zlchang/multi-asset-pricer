@@ -31,11 +31,11 @@ TEST(Week4PDETest, EuropeanCallMatchesRQMCMonteCarlo) {
     pricer::EuropeanCallPayoff payoff(strike);
 
     pricer::MultivariateGBM gbm(params);
-	size_t N = 1u << 18;
+	
 	constexpr size_t R = 32;
     constexpr size_t M = 4096;
 	
-	pricer::EstimateGreeks estimator(gbm, R*M, 4, 42);
+	pricer::EstimateGreeks estimator(gbm, M, 4, R);
 
     const auto lrm = estimator.estimateLRMGreeksRQMC(payoff, T, r);
 

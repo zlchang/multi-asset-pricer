@@ -51,7 +51,7 @@ TEST(WorstOfAutocallBridgeTest, BaselineVsBrownianBridgeConvergence) {
 	bool bbridge = true;
     for (size_t m : pathsPerRepList) {
         const size_t totalN = m;
-		pricer::MonteCarloEngine engine(gbm, totalN, numObsDates, 42);
+		pricer::MonteCarloEngine engine(gbm, totalN, numObsDates, 32);
         const auto baseStats = engine.pricePathDependent(autocall, obsTimes, r, false);
         const auto bridgeStats = engine.pricePathDependent(autocall, obsTimes, r, bbridge);
 

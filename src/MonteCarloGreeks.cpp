@@ -40,8 +40,7 @@ GreekEstimate EstimateGreeks::estimateLRMGreeksRQMC(
     double T,
     double discountRate, size_t select) const 
 {		
-	const size_t nReps = 32;
-	auto reps = parallelReplications(nReps, numPaths_, seed_, 
+	auto reps = parallelReplications(numReps_, numPaths_, seed_, 
 	[&](uint64_t sd, size_t n){
 		return runLRM(payoff, T, discountRate, select, sd, n);
 	});
@@ -123,8 +122,7 @@ GreekEstimate EstimateGreeks::estimatePathwiseGreeksRQMC(
     double T,
     double discountRate) const
 {
-	const size_t nReps = 32;
-	auto reps = parallelReplications(nReps, numPaths_, seed_, 
+	auto reps = parallelReplications(numReps_, numPaths_, seed_, 
 	[&](uint64_t sd, size_t n){
 		return runPathwise(payoff, T, discountRate, sd, n);
 	});
@@ -199,8 +197,7 @@ GreekEstimate EstimateGreeks::estimateFDGreeksRQMC(
     double T,
     double discountRate) const 
 {	
-	const size_t nReps = 32;
-	auto reps = parallelReplications(nReps, numPaths_, seed_, 
+	auto reps = parallelReplications(numReps_, numPaths_, seed_, 
 	[&](uint64_t sd, size_t n){
 		return runFD(payoff, T, discountRate, sd, n);
 	});

@@ -30,7 +30,7 @@ TEST(MonteCarloGreeksTestAutocallable, LRMVsFD) {
     constexpr size_t R = 32;
     constexpr size_t M = 4096;
 	
-	pricer::EstimateGreeks estimator(gbm, R*M, numObsDates, 42);
+	pricer::EstimateGreeks estimator(gbm, M, numObsDates, R);
 
     const auto lrm = estimator.estimateLRMGreeksRQMC(payoff, T, r);
 	const auto fd = estimator.estimateFDGreeksRQMC(payoff, T, r);

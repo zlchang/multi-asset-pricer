@@ -2,6 +2,7 @@
 #include "HestonEngine.hpp"
 #include "MathUtils.hpp"
 #include "RandomizedSobol.hpp"
+#include "Parallel.hpp"
 #include <future>
 #include <random>
 #include <cmath>
@@ -98,13 +99,20 @@ class MultiAssetHestonSLV : public MultiAssetHeston {
 using MultiAssetLeverageGrid = std::vector<std::vector<LeverageSlice>>;
 
 class HestonSLVMCEngine{
+private:
 	const MultiAssetHestonSLV& process_;
 	size_t numPaths_;
     size_t numSteps_;
+	size_t numReps_;
     unsigned int seed_;
+protected:
+	double runRep(const MultiAssetLeverageGrid& leverageGrid, const Payoff& payoff, 
+	double maturity, double riskFreeRate, double psiCrit, uint64_t seed, size_t npaths) const;
+	template <typename LocalVolFn> double runLV(LocalVolFn && localVolFn, const Payoff& payoff, 
+	double maturity, double riskFreeRate, uint64_t seed, size_t npaths) const;
 public:
-    HestonSLVMCEngine(const MultiAssetHestonSLV& process, size_t numPaths, size_t numSteps, unsigned int seed = 42)
-        : process_(process), numPaths_(numPaths), numSteps_(numSteps), seed_(seed){}
+    HestonSLVMCEngine(const MultiAssetHestonSLV& process, size_t numPaths, size_t numSteps, size_t numReps, unsigned int seed = 42)
+        : process_(process), numPaths_(numPaths), numSteps_(numSteps), numReps_(numReps), seed_(seed){}
 	template <typename DupireVolFnForAsset> MultiAssetLeverageGrid calibrate(double maturity, DupireVolFnForAsset&& dupireVolFn,
 		size_t numCalParticles = 16384, size_t numBins = 32, double psiCrit = 1.5) const;
     MCResult price(const MultiAssetLeverageGrid& leverageGrid, const Payoff& payoff, 
@@ -186,100 +194,56 @@ template <typename DupireVolFnForAsset> MultiAssetLeverageGrid HestonSLVMCEngine
 }
 template <typename LocalVolFn> MCResult HestonSLVMCEngine::price_LV(LocalVolFn && localVolFn, const Payoff& payoff, 
 	double maturity, double riskFreeRate) const{
-		size_t nproc = std::thread::hardware_concurrency();
-		if(numPaths_ < nproc)
-			nproc = numPaths_;
-		if(nproc == 0) nproc = 2;
-
-		const size_t numPathProc = numPaths_ / nproc;
-		const size_t numPathRemn = numPaths_ % nproc;
-		//printf("nproc=%zu, numPathProc=%zu\n", nproc, numPathProc);
-		// Create a seed sequence from the master seed
-		//std::seed_seq seq{seed_};
-		//std::vector<unsigned int> thread_seeds(nproc);
-		//seq.generate(thread_seeds.begin(), thread_seeds.end());
-
+	auto reps = parallelReplications(numReps_, numPaths_, seed_, 
+	[&](uint64_t sd, size_t n){
+		return runLV(localVolFn, payoff, maturity, riskFreeRate, sd, n);
+	});
+    auto [mean, stdError] = MathUtils::summarizeScalar(reps);
+    return {mean, stdError};
+	}
+template <typename LocalVolFn> double HestonSLVMCEngine::runLV(LocalVolFn && localVolFn, const Payoff& payoff, 
+	double maturity, double riskFreeRate, uint64_t seed, size_t npaths) const{
 		const size_t nAssets = process_.numAssets();
-		//size_t numObs = obsTimes.size();
 		const size_t numObs = numSteps_;
 		const double dt = maturity / static_cast<double>(numObs);
-		//double discountFactor = std::exp(-riskFreeRate * obsTimes.back());
-		//double discountFactor = std::exp(-riskFreeRate * maturity);
-
-		// Allocate storage for paths: path[0] = S_0, path[1] = S(t_1), etc.
-		//size_t totalPathsSimulated = numPaths_ * 2; // 2x due to antithetic pairing
 		size_t dim = nAssets*numObs;
-
-		auto run = [&](unsigned int seed, size_t npaths)->std::vector<double>{
 			
-			PathMatrix logSpots(numObs + 1);
-			PathMatrix spotsOut(numObs + 1);
+		PathMatrix logSpots(numObs + 1);
+		PathMatrix spotsOut(numObs + 1);
 
-			Eigen::VectorXd Z(nAssets);
+		Eigen::VectorXd Z(nAssets);
 
-			SobolEngine sobol(dim, seed);
-			std::vector<double> normalPoint(dim, 0.0);
+		SobolEngine sobol(dim, seed);
+		sobol.redraw();
 		
-			const size_t nreps = 1u << 3;
-			const size_t nri = npaths/nreps;
-			const size_t nrr = npaths%nreps;
-			std::vector<size_t> rpaths(nreps);
-			for(size_t i = 0; i < nreps; i++){
-				rpaths[i] = nri + (i < nrr ? 1 : 0);
+		std::vector<double> normalPoint(dim, 0.0);
+		
+		double sumP = 0.0;
+		for (size_t p = 0; p < npaths; ++p) {
+			sobol.nextNormal(normalPoint);
+			logSpots[0] = process_.initialLogSpots();
+			double elapsed = 0;
+			for (size_t step = 0; step < numObs; ++step) {
+				// Generate standard normal increments
+				const size_t base = nAssets * step;
+				for (size_t i = 0; i < nAssets; ++i) {
+					Z[i] = normalPoint[base + i];
+				}	
+				logSpots[step+1] = logSpots[step];
+				process_.evolveStep(logSpots[step+1], dt, elapsed, localVolFn, Z);
+				elapsed += dt;
 			}
-			std::vector<double> repPrice(nreps, 0.0);
-			//std::normal_distribution<double> normDist(0.0, 1.0);
-			for(size_t rp = 0; rp < nreps; ++rp){
-				sobol.redraw();
-				double sumP = 0.0;
-				for (size_t p = 0; p < rpaths[rp]; ++p) {
-					sobol.nextNormal(normalPoint);
-			
-				//if(p == 0) printf("normalPoint=%lf seed=%ud\n", normalPoint[0], seed);
-				//if(p == 0) printf("numSteps=%zu\n", numSteps_);
-					logSpots[0] = process_.initialLogSpots();
-					double elapsed = 0;
-					for (size_t step = 0; step < numObs; ++step) {
-						// Generate standard normal increments
-						const size_t base = nAssets * step;
-						for (size_t i = 0; i < nAssets; ++i) {
-							//Z[i] = normalPoint[step*nAssets+i];
-							Z[i] = normalPoint[base + i];
-						}
-						//if(p < 5){
-						//printf("%lf %lf %lf\n", Z[0], Z[1], Z[2]);
-						//}	
-						logSpots[step+1] = logSpots[step];
-						process_.evolveStep(logSpots[step+1], dt, elapsed, localVolFn, Z);
-						elapsed += dt;
-					}
-					for (size_t step = 0; step <= numObs; ++step) {
-						spotsOut[step] = logSpots[step].array().exp();
-					}
+			for (size_t step = 0; step <= numObs; ++step) {
+				spotsOut[step] = logSpots[step].array().exp();
+			}
 				
-					auto [pay, tpay] = payoff(spotsOut, process_.initialSpots());
-					double discountFactor = std::exp(-riskFreeRate * static_cast<double>(tpay) * dt);
-					double discountedPayoff = discountFactor * pay;
-					sumP += discountedPayoff;
-				}
-				const double invM = 1.0 / static_cast<double>(rpaths[rp]);
-				repPrice[rp] = sumP * invM;
-			}
-			return repPrice;	
-		};
-		std::vector<std::future<std::vector<double>>> futures;
-		futures.reserve(nproc);
-		for(size_t i = 0; i < nproc; i++){
-			size_t nps = numPathProc + (i < numPathRemn ? 1:0);
-			futures.push_back(std::async(std::launch::async, run, seed_+i, nps));
+			auto [pay, tpay] = payoff(spotsOut, process_.initialSpots());
+			double discountFactor = std::exp(-riskFreeRate * static_cast<double>(tpay) * dt);
+			double discountedPayoff = discountFactor * pay;
+			sumP += discountedPayoff;
 		}
-		std::vector<double> sumRepPrice;
-		for(auto &fut: futures){
-			std::vector<double> prc = fut.get();
-			for(auto rp: prc)
-				sumRepPrice.push_back(rp);
-		}
-		auto [mean, stdError] = MathUtils::summarizeScalar(sumRepPrice);
-		return {mean, stdError};
+		const double invM = 1.0 / static_cast<double>(npaths);
+		sumP = sumP * invM;
+		return sumP;	
 	}
 }

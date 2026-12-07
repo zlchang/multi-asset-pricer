@@ -28,7 +28,7 @@ TEST(HestonGeometricBasket, ThreeAssetsMatchAnalyticalWithin3StdErrors) {
 
     pricer::MultiAssetHeston MH(params);
     pricer::GeometricBasketCallPayoff payoff(strike);
-    pricer::HestonMCEngine engine(MH, 1u<<12, 4, 42);
+    pricer::HestonMCEngine engine(MH, 1u<<12, 4, 32);
 
     const pricer::MCResult res = engine.price(payoff, T, r);
 	std::cout << std::setw(16) << res.price

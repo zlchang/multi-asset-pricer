@@ -47,7 +47,7 @@ TEST(SobolConvergence, FasterErrorDecayThanPRNGOnGeometricBasket) {
 	const int R = 32;
     for (size_t N : pathCounts) {
         // 1. PRNG baseline
-        pricer::MonteCarloEngine mcEngine(gbm, N*R, 1, 42);
+        pricer::MonteCarloEngine mcEngine(gbm, N, 1, R);
 		const pricer::MCResult &prng = mcEngine.price(payoff, T, r);
         double prngPrice = prng.price;
 		double prngStd = prng.stdError;

@@ -105,8 +105,8 @@ NB_MODULE(pricer_ext, m) {
 
 	nb::class_<MonteCarloEngine>(m, "MonteCarloEngine")
     // keep_alive<1, 2> ensures 'process' (arg 2) stays alive as long as 'self' (arg 1) exists
-    .def(nb::init<const MultivariateGBM&, size_t, size_t, unsigned int>(),
-         "process"_a, "num_paths"_a, "num_steps"_a, "seed"_a = 42,
+    .def(nb::init<const MultivariateGBM&, size_t, size_t, size_t, unsigned int>(),
+         "process"_a, "num_paths"_a, "num_steps"_a, "num_reps"_a = 32, "seed"_a = 42,
          nb::keep_alive<1, 2>())
 
     // Release the GIL during heavy C++ Monte Carlo simulations

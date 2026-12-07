@@ -42,7 +42,7 @@ TEST(TwoAssetADITest, GeometricBasketCallMatchesCorrelatedRQMC) {
 	constexpr size_t R = 32;
     constexpr size_t M = 4096;
 	
-	pricer::EstimateGreeks estimator(gbm, R*M, 4, 42);
+	pricer::EstimateGreeks estimator(gbm, M, 4, R);
 
     const auto lrm = estimator.estimateLRMGreeksRQMC(payoff, maturity, r);
 

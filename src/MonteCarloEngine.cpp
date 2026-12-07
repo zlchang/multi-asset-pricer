@@ -89,12 +89,11 @@ MCResult MonteCarloEngine::priceSobol(const Payoff& payoff,
 MCResult MonteCarloEngine::pricePathDependent(const Payoff& payoff, 
                                               const std::vector<double>& obsTimes, 
                                               double riskFreeRate, bool flag_bbridge, bool flag_anti) const { 
-	const size_t nReps = 32;
-	auto repPrice = parallelReplications(nReps, numPaths_, seed_, 
+	auto reps = parallelReplications(numReps_, numPaths_, seed_, 
 	[&](uint64_t sd, size_t n){
 		return runRep(payoff, obsTimes, riskFreeRate, flag_bbridge, flag_anti, sd, n);
 	});
-    auto [mean, stdError] = MathUtils::summarizeScalar(repPrice);
+    auto [mean, stdError] = MathUtils::summarizeScalar(reps);
     return {mean, stdError};
 }
 double MonteCarloEngine::runRep(const Payoff& payoff, const std::vector<double>& obsTimes, 

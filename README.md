@@ -3,8 +3,8 @@ Comparison of random generators: PRNs, Sobol sequence with Cranley-Patterson shi
 ![Comparison of PRNS, Sobol(CP shift) and Sobol (bit Xor)](images/sobol_vs_prng.png)
 ## Geometric Brown Motion (GBM)
 ### Brownian bridge
-![Comparison of PRNS, Sobol(CP shift) and Sobol (bit Xor)](images/bbridge.png)
-### LogN-LogE convergence using PRNs, PRNs with antithetic variate, Sobol, Sobol with Brownian Bridge, and Sobol with Brownian Bridge and antithetical variate (32 replica for Sobol sequence)
+![Brownian motion via Brownian bridge](images/bbridge.png)
+### LogN-LogE convergence using PRNs, PRNs with antithetic variate, Sobol, Sobol with Brownian Bridge, and Sobol with Brownian Bridge and antithetic variate (32 replica for Sobol sequence)
 #### Example: 3-asset, initial price: [100, 105, 95], rates: [0.04, 0.04, 0.04], dividends: [0.015, 0.02, 0.1], volatilities: [0.18, 0.24, 0.22], and correlation: [[1.0,  0.5,  0.3], [0.5,  1.0,  0.4], [0.3,  0.4,  1.0]]
 Log(Error, Std) vs. Log(Number of paths) for 2-step geometric basket
 
@@ -38,6 +38,7 @@ Feller condition: $2\kappa\theta > \xi^2$
   |  |  |-- BlackScholesCN.hpp\
   |  |  |-- HestonSLVEngine.hpp\
   |  |  |-- MonteCarloGreeks.hpp\
+  |  |  |-- Parallel.hpp\
   |  |  |-- Process.hpp\
   |  |  |-- BrownianBridge.hpp\
   |  |  |-- RandomizedSobol.hpp\

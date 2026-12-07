@@ -21,14 +21,15 @@ auto parallelReplications(size_t numReps, size_t numPaths, uint64_t masterSeed, 
         throw std::invalid_argument("need numPaths >= numReps > 0");
 
     std::vector<Result> out(numReps);
-    const size_t base = numPaths / numReps, rem = numPaths % numReps;
+    //const size_t base = numPaths / numReps, rem = numPaths % numReps;
     const size_t nThreads = std::min<size_t>(
         std::max(1u, std::thread::hardware_concurrency()), numReps);
 
     std::atomic<size_t> counter{0};
     auto work = [&] {
         for (size_t r; (r = counter.fetch_add(1)) < numReps; )
-            out[r] = fn(masterSeed + r, base + (r < rem ? 1 : 0));
+            //out[r] = fn(masterSeed + r, base + (r < rem ? 1 : 0));
+			out[r] = fn(masterSeed + r, numPaths);
     };
 
     std::vector<std::future<void>> fs;

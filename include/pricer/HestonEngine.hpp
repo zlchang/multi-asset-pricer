@@ -49,11 +49,13 @@ protected:
     const MultiAssetHeston& process_;
     size_t numPaths_;
     size_t numSteps_;
+	size_t numReps_;
     unsigned int seed_;
+	double runRep(const Payoff& payoff, double maturity, double riskFreeRate, double psiCrit, uint64_t, size_t) const;
 
 public:
-    HestonMCEngine(const MultiAssetHeston& process, size_t numPaths, size_t numSteps, unsigned int seed = 42)
-        : process_(process), numPaths_(numPaths), numSteps_(numSteps), seed_(seed) {}
+    HestonMCEngine(const MultiAssetHeston& process, size_t numPaths, size_t numSteps, size_t numReps, unsigned int seed = 42)
+        : process_(process), numPaths_(numPaths), numSteps_(numSteps), numReps_(numReps), seed_(seed) {}
 
     MCResult price(const Payoff& payoff, double maturity, double riskFreeRate, double psiCrit = 1.5) const;
 };
