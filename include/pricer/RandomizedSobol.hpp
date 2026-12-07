@@ -2,7 +2,7 @@
 #include <vector>
 #include <random>
 #include <boost/random/sobol.hpp>
-#include <boost/random/uniform_01.hpp>
+#include <boost/random/splitmix64.hpp>
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -112,7 +112,7 @@ public:
 
 private:
 	boost::random::sobol_engine<uint64_t, 64> engine_;
-	std::mt19937_64 rng_;
+	boost::random::splitmix64 rng_;
 	std::vector<uint64_t> shiftU_;
 	std::vector<double> scratchU_;
 };

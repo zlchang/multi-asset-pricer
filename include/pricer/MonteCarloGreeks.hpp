@@ -20,14 +20,13 @@ struct GreekEstimate {
     Eigen::VectorXd vega;
     Eigen::VectorXd vegaStdErr;
 };
+using GreekPair = std::pair<double, std::vector<Eigen::VectorXd>>;
 class EstimateGreeks: public MonteCarloEngine{
 	public:
 		EstimateGreeks(const MultivariateGBM& process, size_t numPaths, size_t numSteps, unsigned int seed = 42) 
 						: MonteCarloEngine(process, numPaths, numSteps, seed){
 		
 		}
-		using GreekPair = std::pair<std::vector<double>, 
-		std::vector<std::vector<Eigen::VectorXd>>>;
 		using evovleGreeks = void (MultivariateGBM::*)(Eigen::VectorXd &spots, Eigen::VectorXd &dSpot_dS0, Eigen::VectorXd &dSpot_dVol,
 	double dt, const Eigen::VectorXd& dW) const;
 
@@ -37,6 +36,14 @@ class EstimateGreeks: public MonteCarloEngine{
 			double maturity, double riskFreeRate, size_t select = 1) const;
 		GreekEstimate estimateFDGreeksRQMC(const Payoff& payoff,
 			double maturity, double riskFreeRate) const;
+	protected:
+		GreekEstimate get_estimate(const std::vector<GreekPair> &replicas) const;
+		GreekPair runPathwise(const DifferentiablePayoff& payoff, 
+			double maturity, double riskFreeRate, uint64_t, size_t) const;
+		GreekPair runLRM(const Payoff& payoff,
+			double maturity, double riskFreeRate, size_t select, uint64_t, size_t) const;
+		GreekPair runFD(const Payoff& payoff,
+			double maturity, double riskFreeRate, uint64_t, size_t) const;
 };
 
 } // namespace pricer

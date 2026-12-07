@@ -55,7 +55,6 @@ Feller condition: $2\kappa\theta > \xi^2$
   |  |-- test_heston_slv.cpp\
   |  |-- test_heston_geometric_basket.cpp\
   |-- README.md\
-  |-- pricer_test.ipynb\
   |-- src\
   |  |-- MonteCarloGreeks.cpp\
   |  |-- Process.cpp\

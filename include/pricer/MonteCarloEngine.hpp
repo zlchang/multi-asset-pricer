@@ -14,8 +14,9 @@ protected:
     const MultivariateGBM& process_;
     size_t numPaths_;
     size_t numSteps_;
-    unsigned int seed_;
-
+    uint64_t seed_;
+	double runRep(const Payoff& payoff, const std::vector<double>& obsTimes, 
+		double riskFreeRate, bool flag_bbridge, bool flag_anti, uint64_t seed, size_t npaths) const;
 public:
     MonteCarloEngine(const MultivariateGBM& process, size_t numPaths, size_t numSteps, unsigned int seed = 42)
         : process_(process), numPaths_(numPaths), numSteps_(numSteps), seed_(seed) {}
