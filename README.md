@@ -64,9 +64,7 @@ $s^2 = \text{Var}[v^2] = E[v^2] - (E[v])^2 = g - m^2 = \frac{v_t \xi^2}{\kappa}e
   - $\beta = \frac{2}{m^2+s^2} = \frac{2}{m^2(1+\psi)}$, and $p = \frac{s^2-m^2}{m^2+s^2} = \frac{\psi-1}{\psi+1}$
   - $\psi > 1$
   - When  $u \sim \text{Uniform}(0,1)$:
-     $$ \
-     v = \begin{cases} 0, & \text{if } u \le p \\
-     \frac{1}{\beta}\text{ln}(\frac{1-p}{1-u}), & \text{if } u \gt p \end{cases} \
+     $$v = \begin{cases} 0, & \text{if } u \le p \\ \frac{1}{\beta}\text{ln}(\frac{1-p}{1-u}), & \text{if } u \gt p \end{cases}
     $$
 
 
