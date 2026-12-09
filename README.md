@@ -36,9 +36,37 @@ Log(Error, Std) vs. Log(Number of paths) for quarterly one year autocallable, au
 $dS_t = (r-q)S_tdt + \sqrt{v_t}S_tdW_t^S$ \
 $dv_t = \kappa(\theta-v_t)dt + \xi\sqrt{v_t}dW_t^v$ \
 $dW^SdW^v = \rho dt$ \
-$dW_t^s = dZ_t^1, \quad dW_t^v = \rho dZ_t^1 + \sqrt{1-\rho^2} dZ_t^2$ \
+$dW_t^v = \rho dW_t^S + \sqrt{1-\rho^2} dW_t^{\perp}$
+* Parameters:
+  - $\kappa$: mean reversion speed
+  - $\theta$: long-run mean variance
+  - $\xi$: volatility of volatility, (smile curvature)
+  - $\rho$: correlation between $S_t$ and $\sigma_t$ (skew)
 * Feller condition: $2\kappa\theta > \xi^2$
+* Implementation: three independent normal vectors ($Z_v$, $Z_{\perp}$, $\epsilon_S$) and $Z_S = L\epsilon_S$ (L is the Cholesky decomposition of the correlation matrix among assets):
+  $dW^S = [\rho Z_v + \sqrt{1-\rho^2}\sqrt{\frac{1}{2}}(Z_{\perp} + Z_S)]\sqrt{dt}$, \
+  where $Z_{\perp}$ is  a shared factor among assets and $Z_S$ allows correlations among assets
 ### Quadratic-Exponential (QE) Scheme (Andersen 2008)
+#### Volatility moments:
+$m = E[v] = \theta - (\theta - v_t) e^{-\kappa \Delta t}$, given $\frac{dm}{d\Delta t} = \kappa(\theta - m)$ \
+$g = E[v^2]$ and $\frac{dg}{d\Delta t} + 2\kappa g = 2(\kappa\theta+\xi^2)m$ \
+$s^2 = \text{Var}[v^2] = E[v^2] - (E[v])^2 = g - m^2 = \frac{v_t \xi^2}{\kappa}e^{-\kappa \Delta t}(1-e^{-\kappa \Delta t}) + \frac{\theta \xi^2}{2\kappa}(1-e^{-\kappa\Delta t})^2$ 
+#### Dispersion ratio: $\psi=\frac{s^2}{m^2}$
+* $\psi \le \psi_c = 1.5$, high variance compared to volatility, $v(t+\Delta t) = a(b+Z)^2$, where $Z \sim N(0,1)$, scaled non-central $\chi^2$ distribution
+  - $E[v] = a(b^2+1)$
+  - $E[v^2] = a^2(b^4+6b^2+3)$
+  - Solve for: $\psi b^4 + (2\psi-4) b^2 + \psi -2 = 0$, and $a = \frac{m}{b^2+1}$
+  - $b^2 = \frac{2}{\psi}-1+\sqrt{\frac{2}{\psi}(\frac{2}{\psi}-1)}$
+  - $\psi < 2$ 
+* $\psi \gt \psi_c = 1.5$, volatility approach zeros, $f(v) = p\delta(v) + (1-p)\beta e^{-\beta x} I_{v > 0}$, Dirac $\delta$ mass $p$ and an exponential tail with rate $\beta$
+  - $E[v] = \frac{1-p}{\beta}$
+  - $E[v^2] = \frac{2(1-p)}{\beta^2}$
+  - $\beta = \frac{2}{m^2+s^2} = \frac{2}{m^2(1+\psi)}$, and $p = \frac{s^2-m^2}{m^2+s^2} = \frac{\psi-1}{\psi+1}$
+  - $\psi > 1$
+  - When  $u \sim \text{Uniform}(0,1)$:
+     $$ v = \begin{cases} 0, & \text{if } u \le p \\ \frac{1}{\beta}\text{ln}(\frac{1-p}{1-u}), & \text{if } u \gt p \end{cases}.$$
+
+
 === DIRECTORY TREE ===
 .\
   |-- CMakeLists.txt\

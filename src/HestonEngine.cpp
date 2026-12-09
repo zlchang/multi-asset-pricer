@@ -67,7 +67,7 @@ namespace pricer {
 
 			// Correlate spot shock with own variance shock while preserving cross-asset corrSpotZ
 			const double spotShock = hp.rho * zV + std::sqrt(oneMinusRho2) * (std::sqrt(0.5) * (corrSpotZ[j] + zPerp));
-
+			
 			const double drift = (params_.rates[j] - params_.dividends[j] - 0.5 * vBar) * dt;
 			logSpots[j] += drift + std::sqrt(vBar * dt) * spotShock;
 			variances[j] = vNext;
