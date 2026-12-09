@@ -52,19 +52,21 @@ $m = E[v] = \theta - (\theta - v_t) e^{-\kappa \Delta t}$, given $\frac{dm}{d\De
 $g = E[v^2]$ and $\frac{dg}{d\Delta t} + 2\kappa g = 2(\kappa\theta+\xi^2)m$ \
 $s^2 = \text{Var}[v^2] = E[v^2] - (E[v])^2 = g - m^2 = \frac{v_t \xi^2}{\kappa}e^{-\kappa \Delta t}(1-e^{-\kappa \Delta t}) + \frac{\theta \xi^2}{2\kappa}(1-e^{-\kappa\Delta t})^2$ 
 #### Dispersion ratio: $\psi=\frac{s^2}{m^2}$
-* $\psi \le \psi_c = 1.5$, high variance compared to volatility, $v(t+\Delta t) = a(b+Z)^2$, where $Z \sim N(0,1)$, scaled non-central $\chi^2$ distribution
+* $\psi \le \psi_c = 1.5$, high volatility, $v(t+\Delta t) = a(b+Z)^2$, where $Z \sim N(0,1)$, scaled non-central $\chi^2$ distribution
   - $E[v] = a(b^2+1)$
   - $E[v^2] = a^2(b^4+6b^2+3)$
   - Solve for: $\psi b^4 + (2\psi-4) b^2 + \psi -2 = 0$, and $a = \frac{m}{b^2+1}$
   - $b^2 = \frac{2}{\psi}-1+\sqrt{\frac{2}{\psi}(\frac{2}{\psi}-1)}$
   - $\psi < 2$ 
-* $\psi \gt \psi_c = 1.5$, volatility approach zeros, $f(v) = p\delta(v) + (1-p)\beta e^{-\beta x} I_{v > 0}$, Dirac $\delta$ mass $p$ and an exponential tail with rate $\beta$
+* $\psi \gt \psi_c = 1.5$, volatility approaches zero, $f(v) = p\delta(v) + (1-p)\beta e^{-\beta x} I_{v > 0}$, Dirac $\delta$ mass $p$ and an exponential tail with rate $\beta$
   - $E[v] = \frac{1-p}{\beta}$
   - $E[v^2] = \frac{2(1-p)}{\beta^2}$
   - $\beta = \frac{2}{m^2+s^2} = \frac{2}{m^2(1+\psi)}$, and $p = \frac{s^2-m^2}{m^2+s^2} = \frac{\psi-1}{\psi+1}$
   - $\psi > 1$
   - When  $u \sim \text{Uniform}(0,1)$:
-     $$ v = \begin{cases} 0, & \text{if } u \le p \\ \frac{1}{\beta}\text{ln}(\frac{1-p}{1-u}), & \text{if } u \gt p \end{cases}.$$
+     $$ 
+     v = \begin{cases} 0, & \text{if } u \le p \\ \frac{1}{\beta}\text{ln}(\frac{1-p}{1-u}), & \text{if } u \gt p \end{cases}
+    $$
 
 
 === DIRECTORY TREE ===
