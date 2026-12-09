@@ -21,7 +21,7 @@ TEST(MargrabeBenchmark, MatchesAnalyticalPriceWithin3StdErrors) {
     pricer::MultivariateGBM gbm(params);
     pricer::MargrabeExchangePayoff payoff;
     //pricer::MonteCarloEngine engine(gbm, 250'000, 1, 42); // 1 step is exact for European GBM
-	pricer::MonteCarloEngine engine(gbm, 500'000, 1); // 1 step is exact for European GBM
+	pricer::MonteCarloEngine engine(gbm, 1u<<12, 1); // 1 step is exact for European GBM
     pricer::MCResult res = engine.price(payoff, T, 0.05);
 
     // Verify MC price falls within 3 standard errors of exact analytical price

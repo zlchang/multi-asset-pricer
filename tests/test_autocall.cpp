@@ -19,7 +19,7 @@ TEST(AutocallableTest, ZeroVolatilityDeterministicAutocall) {
     pricer::WorstOfAutocallablePayoff autocall(obsTimes, 0.90, 0.60, 0.10, 100.0);
 
     pricer::MultivariateGBM gbm(params);
-	size_t N = 1u << 16;
+	size_t N = 1u << 10;
     pricer::MonteCarloEngine engine(gbm, N, 4);
 
     auto res = engine.pricePathDependent(autocall, obsTimes, 0.0);

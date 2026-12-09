@@ -3,6 +3,21 @@ Comparison of random generators: PRNs, Sobol sequence with Cranley-Patterson shi
 ![Comparison of PRNS, Sobol(CP shift) and Sobol (bit Xor)](images/sobol_vs_prng.png)
 ## Geometric Brown Motion (GBM)
 ### Brownian bridge
+For time, $t \in (0, T)$: $B_t = W_t - \frac{t}{T}W_T$ and $B_0 = B_T = 0$
+Note: $\text{cov}(W_t, W_T) = t$, then
+$E(B_t) = 0$,
+$\text{Var}(B_t) = t+(\frac{t}{T})^2T - 2 \frac{t}{T} t = t - \frac{t^2}{T}$
+$\text{cov}(B_s, B_t) = \text{min}(s,t) - \frac{st}{T}$
+Conditional probability:
+$E(W_t | W_T = y) = \frac{t}{T} y$, and $\text{Var}(W_t | W_T = y) = t - \frac{t^2}{T}$
+Note: $W_t = \frac{t}{T}W_T + (W_t - \frac{t}{T}W_T)$
+For $X_0 = a$ and $X_T = b$, $X_t = a + \frac{t}{T} (b-a) + B_t$
+Implementation:
+$W_T = \sqrt{T}dZ_0$, and $t_m = \frac{t_l+t_r}{2}$
+$W_m = W_l + \alpha (W_r - W_l) + \beta dZ_i$
+$\alpha = \frac{t_m - t_l}{t_r - t_l}$
+$\beta = \sqrt{\frac{(t_m-t_l)\times(t_r-t_m)}{t_r-t_l}}$
+
 ![Brownian motion via Brownian bridge](images/bbridge.png)
 ### LogN-LogE convergence using PRNs, PRNs with antithetic variate, Sobol, Sobol with Brownian Bridge, and Sobol with Brownian Bridge and antithetic variate (32 replica for Sobol sequence)
 #### Example: 3-asset, initial price: [100, 105, 95], rates: [0.04, 0.04, 0.04], dividends: [0.015, 0.02, 0.1], volatilities: [0.18, 0.24, 0.22], and correlation: [[1.0,  0.5,  0.3], [0.5,  1.0,  0.4], [0.3,  0.4,  1.0]]

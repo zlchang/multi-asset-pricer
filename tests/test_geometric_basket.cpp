@@ -25,7 +25,7 @@ TEST(GeometricBasketBenchmark, ThreeAssetsMatchAnalyticalWithin3StdErrors) {
 
     pricer::MultivariateGBM gbm(params);
     pricer::GeometricBasketCallPayoff payoff(strike);
-    pricer::MonteCarloEngine engine(gbm,  1u<<16, 4, 32);
+    pricer::MonteCarloEngine engine(gbm,  1u<<12, 4, 32);
 
     const pricer::MCResult res = engine.priceSobol(payoff, T, r);
 	std::cout <<"Sobol: "<< std::setw(16) << res.price

@@ -10,13 +10,14 @@
 namespace pricer {
 
 MCResult MonteCarloEngine::price(const Payoff& payoff, double maturity, double riskFreeRate, bool flag_anti) const {
+	const size_t numPaths = numPaths_ * numReps_;
 	size_t nproc = std::thread::hardware_concurrency();
-	if(numPaths_ < nproc)
-		nproc = numPaths_;
+	if(numPaths < nproc)
+		nproc = numPaths;
 	if(nproc == 0) nproc = 2;
 	
-	const size_t numPathProc = numPaths_ / nproc;
-	const size_t numPathRemn = numPaths_ % nproc;
+	const size_t numPathProc = numPaths / nproc;
+	const size_t numPathRemn = numPaths % nproc;
 
 	size_t nAssets = process_.numAssets();
 	size_t dim = nAssets*numSteps_;
@@ -70,9 +71,9 @@ MCResult MonteCarloEngine::price(const Payoff& payoff, double maturity, double r
 		sumPayoffs += lsum;
 		sumSquaredPayoffs += lsumSquared;
 	}
-    double mean = sumPayoffs / static_cast<double>(numPaths_);
-    double variance = (sumSquaredPayoffs / static_cast<double>(numPaths_)) - (mean * mean);
-    double stdError = std::sqrt(variance / static_cast<double>(numPaths_));
+    double mean = sumPayoffs / static_cast<double>(numPaths);
+    double variance = (sumSquaredPayoffs / static_cast<double>(numPaths)) - (mean * mean);
+    double stdError = std::sqrt(variance / static_cast<double>(numPaths));
 
     return {mean, stdError};
 }

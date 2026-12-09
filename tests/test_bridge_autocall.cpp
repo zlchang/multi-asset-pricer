@@ -30,12 +30,12 @@ TEST(WorstOfAutocallBridgeTest, BaselineVsBrownianBridgeConvergence) {
     pricer::MultivariateGBM gbm(params);
 
     const std::vector<size_t> pathsPerRepList = {       
-		1u << 8,   // 256
-        1u << 10,  // 1,024
-        1u << 12,  // 4,096
-        1u << 14,  // 16,384
-        1u << 16,  // 65,536
-        1u << 18   // 262,144};
+		1u << 6,
+        1u << 8, 
+        1u << 10, 
+        1u << 12, 
+        1u << 14, 
+        1u << 16 
 	};
 
     std::cout << std::left

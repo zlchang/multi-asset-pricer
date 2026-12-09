@@ -26,12 +26,12 @@ TEST(SobolConvergence, FasterErrorDecayThanPRNGOnGeometricBasket) {
         params.spots, params.dividends, params.vols, params.corr, r, strike, T); // Replace with your analyticalGeometricBasketCall(...) result
 
     const std::vector<size_t> pathCounts = {
-        1u << 8,   // 256
-        1u << 10,  // 1,024
-        1u << 12,  // 4,096
-        1u << 14,  // 16,384
-        1u << 16,  // 65,536
-        1u << 18   // 262,144
+        1u << 8,  
+        1u << 10, 
+        1u << 12,
+        1u << 14,
+        1u << 16, 
+        1u << 18
     };
 
     std::vector<double> logN, sobolLogErr, prngLogErr;
@@ -47,7 +47,7 @@ TEST(SobolConvergence, FasterErrorDecayThanPRNGOnGeometricBasket) {
 	const int R = 32;
     for (size_t N : pathCounts) {
         // 1. PRNG baseline
-        pricer::MonteCarloEngine mcEngine(gbm, N, 1, R);
+        pricer::MonteCarloEngine mcEngine(gbm, N, 2, R);
 		const pricer::MCResult &prng = mcEngine.price(payoff, T, r);
         double prngPrice = prng.price;
 		double prngStd = prng.stdError;
