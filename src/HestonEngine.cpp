@@ -53,23 +53,21 @@ namespace pricer {
 									double dt, const Eigen::VectorXd& z, const double psiCrit) const{
 		Eigen::VectorXd rawSpotZ(numAssets_);
 		for (size_t j = 0; j < numAssets_; ++j) {
-			rawSpotZ[j] = z[3 * j + 1];
+			rawSpotZ[j] = z[2 * j + 1];
 		}
 		Eigen::VectorXd corrSpotZ = spotCholeskyL_ * rawSpotZ;
 
 		for (size_t j = 0; j < numAssets_; ++j) {
 			const auto& hp = params_.heston[j];
-			const double zV = z[3 * j + 0];
-			const double zPerp = z[3 * j + 2];
+			const double zV = z[2 * j + 0];
 			const double vNext = stepHestonVarianceQE(variances[j], dt, hp, zV, psiCrit);
 			const double vBar = 0.5 * (std::max(variances[j], 0.0) + std::max(vNext, 0.0));
 			const double oneMinusRho2 = std::max(1.0 - hp.rho * hp.rho, 0.0);
 
-			// Correlate spot shock with own variance shock while preserving cross-asset corrSpotZ
-			const double spotShock = hp.rho * zV + std::sqrt(oneMinusRho2) * (std::sqrt(0.5) * (corrSpotZ[j] + zPerp));
-			
+			const double diffTerm = std::sqrt(oneMinusRho2) * corrSpotZ[j];
+			const double rhoTerm = (hp.rho / hp.xi) * (std::max(vNext, 0.0) - std::max(variances[j], 0.0) - hp.kappa * (hp.theta - vBar) * dt);
 			const double drift = (params_.rates[j] - params_.dividends[j] - 0.5 * vBar) * dt;
-			logSpots[j] += drift + std::sqrt(vBar * dt) * spotShock;
+			logSpots[j] += drift + rhoTerm + std::sqrt(vBar * dt) * diffTerm;
 			variances[j] = vNext;
 		}
 	}
@@ -91,13 +89,13 @@ double HestonMCEngine::runRep(const Payoff& payoff,
 	const size_t numObs = numSteps_;
 	const double dt = maturity / static_cast<double>(numObs);
 
-	size_t dim = 3*nAssets*numObs;
+	size_t dim = 2*nAssets*numObs;
 
 	PathMatrix logSpots(numObs + 1);
 	PathMatrix variances(numObs + 1);
 	PathMatrix spotsOut(numObs + 1);
 
-	Eigen::VectorXd Z(3 * nAssets);
+	Eigen::VectorXd Z(2 * nAssets);
 
 	SobolEngine sobol(dim, seed);
 	sobol.redraw();
@@ -111,8 +109,8 @@ double HestonMCEngine::runRep(const Payoff& payoff,
 				
 		for (size_t step = 0; step < numObs; ++step) {
 			// Generate standard normal increments
-			const size_t base = 3 * nAssets * step;
-			for (size_t i = 0; i < 3 * nAssets; ++i) {
+			const size_t base = 2 * nAssets * step;
+			for (size_t i = 0; i < 2 * nAssets; ++i) {
 				Z[i] = normalPoint[base + i];
 			}
 			logSpots[step+1] = logSpots[step];

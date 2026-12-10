@@ -1,7 +1,7 @@
 ## Pseudorandom numbers vs. Sobol quasi sequence
 Comparison of random generators: PRNs, Sobol sequence with Cranley-Patterson shift, and Sobol sequence with bit Xor scrambling
 ![Comparison of PRNS, Sobol(CP shift) and Sobol (bit Xor)](images/sobol_vs_prng.png)
-## Geometric Brown Motion (GBM)
+## Geometric Brownian Motion (GBM)
 ### Brownian bridge
 * For time, $t \in (0, T)$: $B_t = W_t - \frac{t}{T}W_T$ and $B_0 = B_T = 0$ \
 Note: $\text{cov}(W_t, W_T) = t$, then \
@@ -13,7 +13,7 @@ $\text{cov}(B_s, B_t) = \text{min}(s,t) - \frac{st}{T}$ \
 
 $E(W_t | W_T = y) = \frac{t}{T} y$, and $\text{Var}(W_t | W_T = y) = t - \frac{t^2}{T}$ \
 Note: $W_t = \frac{t}{T}W_T + (W_t - \frac{t}{T}W_T)$ \
-For $X_0 = a$ and $X_T = b$, $X_t = a + \frac{t}{T} (b-a) + B_t$ \
+For $X_0 = a$ and $X_T = b$, $X_t = a + \frac{t}{T} (b-a) + B_t$
 
 * Implementation:
 
@@ -24,7 +24,7 @@ $\beta = \sqrt{\frac{(t_m-t_l)\times(t_r-t_m)}{t_r-t_l}}$
 
 ![Brownian motion via Brownian bridge](images/bbridge.png)
 ### LogN-LogE convergence using PRNs, PRNs with antithetic variate, Sobol, Sobol with Brownian Bridge, and Sobol with Brownian Bridge and antithetic variate (32 replica for Sobol sequence)
-#### Example: 3-asset, initial price: [100, 105, 95], rates: [0.04, 0.04, 0.04], dividends: [0.015, 0.02, 0.1], volatilities: [0.18, 0.24, 0.22], and correlation: [[1.0,  0.5,  0.3], [0.5,  1.0,  0.4], [0.3,  0.4,  1.0]]
+#### Example: 3-asset, initial price: [100, 105, 95], rates: [0.04, 0.04, 0.04], dividends: [0.015, 0.02, 0.01], volatilities: [0.18, 0.24, 0.22], and correlation: [[1.0,  0.5,  0.3], [0.5,  1.0,  0.4], [0.3,  0.4,  1.0]]
 Log(Error, Std) vs. Log(Number of paths) for 2-step geometric basket
 
 ![Comparison for 2-step geometric basket](images/log-log-slope.png)
@@ -41,37 +41,40 @@ $dW_t^v = \rho dW_t^S + \sqrt{1-\rho^2} dW_t^{\perp}$
   - $\kappa$: mean reversion speed
   - $\theta$: long-run mean variance
   - $\xi$: volatility of volatility, (smile curvature)
-  - $\rho$: correlation between $S_t$ and $\sigma_t$ (skew)
+  - $\rho$: correlation between $S_t$ and $v_t$ (skew)
 * Feller condition: $2\kappa\theta > \xi^2$
-* Implementation: three independent normal vectors ($Z_v$, $Z_{\perp}$, $\epsilon_S$) and $Z_S = L\epsilon_S$ (L is the Cholesky decomposition of the correlation matrix among assets):
-  $dW^S = [\rho Z_v + \sqrt{1-\rho^2}\sqrt{\frac{1}{2}}(Z_{\perp} + Z_S)]\sqrt{dt}$, \
-  where $Z_{\perp}$ is  a shared factor among assets and $Z_S$ allows correlations among assets
+* Implementation: two independent normal vectors ($Z_v$, $\epsilon_S$) and $Z_S = L\epsilon_S$ (L is the Cholesky decomposition of the correlation matrix among assets):
+   $X = \text{log}(S)$ \
+   $dX = (r-q-\frac{1}{2}v)dt + \sqrt{v}dW^S$ \
+   $dW^S = \rho dW^v + \sqrt{1-\rho^2}Z_S\sqrt{dt}$ \
+  $dW^v = \frac{1}{\xi\sqrt{v}}(dv - \kappa(\theta-v)dt)$
+  $$
+  \begin{aligned}
+  dX &=  (r-q-\frac{1}{2}v)dt + \sqrt{v}(\rho dW^v + \sqrt{1-\rho^2}Z_S\sqrt{dt}) \\
+   &= (r-q-\frac{1}{2}v)dt + \frac{\rho}{\xi}\big(dv - \kappa(\theta-v)dt\big) +  \sqrt{1-\rho^2}Z_S\sqrt{vdt},
+   \end{aligned}
+  $$
+ Where $dv = v_{t+\Delta t} - v_{t}$, and $v = \bar{v} = \frac{1}{2}(v_{t+\Delta t}+v_t)$ (a trapezoid rule for $\int v\,dt$, so the scheme is approximately, not exactly, a martingale)
 ### Quadratic-Exponential (QE) Scheme (Andersen 2008)
 #### Volatility moments:
 $m = E[v] = \theta - (\theta - v_t) e^{-\kappa \Delta t}$, given $\frac{dm}{d\Delta t} = \kappa(\theta - m)$ \
-$g = E[v^2]$ and $\frac{dg}{d\Delta t} + 2\kappa g = 2(\kappa\theta+\xi^2)m$ \
-$s^2 = \text{Var}[v^2] = E[v^2] - (E[v])^2 = g - m^2 = \frac{v_t \xi^2}{\kappa}e^{-\kappa \Delta t}(1-e^{-\kappa \Delta t}) + \frac{\theta \xi^2}{2\kappa}(1-e^{-\kappa\Delta t})^2$ 
+$g = E[v^2]$ and $\frac{dg}{d\Delta t} + 2\kappa g = (2\kappa\theta+\xi^2)m$ \
+$s^2 = \text{Var}[v] = E[v^2] - (E[v])^2 = g - m^2 = \frac{v_t \xi^2}{\kappa}e^{-\kappa \Delta t}(1-e^{-\kappa \Delta t}) + \frac{\theta \xi^2}{2\kappa}(1-e^{-\kappa\Delta t})^2$ 
 #### Dispersion ratio: $\psi=\frac{s^2}{m^2}$
-* $\psi \le \psi_c = 1.5$, high volatility, $v(t+\Delta t) = a(b+Z)^2$, where $Z \sim N(0,1)$, scaled non-central $\chi^2$ distribution
+* $\psi \le \psi_c = 1.5$, high volatility, $v(t+\Delta t) = a(b+Z_v)^2$, where $Z_v \sim N(0,1)$, scaled non-central $\chi^2$ distribution
   - $E[v] = a(b^2+1)$
   - $E[v^2] = a^2(b^4+6b^2+3)$
   - Solve for: $\psi b^4 + (2\psi-4) b^2 + \psi -2 = 0$, and $a = \frac{m}{b^2+1}$
   - $b^2 = \frac{2}{\psi}-1+\sqrt{\frac{2}{\psi}(\frac{2}{\psi}-1)}$
   - $\psi < 2$ 
-* $\psi \gt \psi_c = 1.5$, volatility approaches zero, $f(v) = p\delta(v) + (1-p)\beta e^{-\beta x} I_{v > 0}$, Dirac $\delta$ mass $p$ and an exponential tail with rate $\beta$
+* $\psi \gt \psi_c = 1.5$, volatility approaches zero, $f(v) = p\delta(v) + (1-p)\beta e^{-\beta v} I_{v > 0}$, Dirac $\delta$ mass $p$ and an exponential tail with rate $\beta$
   - $E[v] = \frac{1-p}{\beta}$
   - $E[v^2] = \frac{2(1-p)}{\beta^2}$
-  - $\beta = \frac{2}{m^2+s^2} = \frac{2}{m^2(1+\psi)}$, and $p = \frac{s^2-m^2}{m^2+s^2} = \frac{\psi-1}{\psi+1}$
+  - $\beta = \frac{2m}{m^2+s^2} = \frac{2}{m(1+\psi)}$, and $p = \frac{s^2-m^2}{m^2+s^2} = \frac{\psi-1}{\psi+1}$
   - $\psi > 1$
-  - When  $u \sim \text{Uniform}(0,1)$:
-  
-$$
-v = \begin{cases}
-0, & \text{if } u \le p \\
-\frac{1}{\beta}\ln\left(\frac{1-p}{1-u}\right), & \text{if } u > p
-\end{cases}
-$$
-
+  - When  $u = \frac{1}{2}\text{erfc}(\frac{-Z_v}{\sqrt{2}}) \sim \text{Uniform}(0,1) $:
+     $$v = \begin{cases} 0, & \text{if } u \le p \\ \frac{1}{\beta}\text{ln}(\frac{1-p}{1-u}), & \text{if } u \gt p \end{cases}
+    $$
 === DIRECTORY TREE ===
 .\
   |-- CMakeLists.txt\
