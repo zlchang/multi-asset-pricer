@@ -48,13 +48,15 @@ $dW_t^v = \rho dW_t^S + \sqrt{1-\rho^2} dW_t^{\perp}$
    $dX = (r-q-\frac{1}{2}v)dt + \sqrt{v}dW^S$ \
    $dW^S = \rho dW^v + \sqrt{1-\rho^2}Z_S\sqrt{dt}$ \
   $dW^v = \frac{1}{\xi\sqrt{v}}(dv - \kappa(\theta-v)dt)$
-  $$
-  \begin{aligned}
-  dX &=  (r-q-\frac{1}{2}v)dt + \sqrt{v}(\rho dW^v + \sqrt{1-\rho^2}Z_S\sqrt{dt}) \\
-   &= (r-q-\frac{1}{2}v)dt + \frac{\rho}{\xi}\big(dv - \kappa(\theta-v)dt\big) +  \sqrt{1-\rho^2}Z_S\sqrt{vdt},
-   \end{aligned}
-  $$
- Where $dv = v_{t+\Delta t} - v_{t}$, and $v = \bar{v} = \frac{1}{2}(v_{t+\Delta t}+v_t)$ (a trapezoid rule for $\int v\,dt$, so the scheme is approximately, not exactly, a martingale)
+
+$$
+\begin{aligned}
+dX &=  (r-q-\frac{1}{2}v)dt + \sqrt{v}(\rho dW^v + \sqrt{1-\rho^2}Z_S\sqrt{dt}) \\
+&= (r-q-\frac{1}{2}v)dt + \frac{\rho}{\xi}\big(dv - \kappa(\theta-v)dt\big) +  \sqrt{1-\rho^2}Z_S\sqrt{vdt}, \\
+\end{aligned}
+$$
+
+where $dv = v_{t+\Delta t} - v_{t}$, and $v = \bar{v} = \frac{1}{2}(v_{t+\Delta t}+v_t)$ (a trapezoid rule for $\int v\,dt$, so the scheme is approximately, not exactly, a martingale)
 ### Quadratic-Exponential (QE) Scheme (Andersen 2008)
 #### Volatility moments:
 $m = E[v] = \theta - (\theta - v_t) e^{-\kappa \Delta t}$, given $\frac{dm}{d\Delta t} = \kappa(\theta - m)$ \
@@ -73,8 +75,12 @@ $s^2 = \text{Var}[v] = E[v^2] - (E[v])^2 = g - m^2 = \frac{v_t \xi^2}{\kappa}e^{
   - $\beta = \frac{2m}{m^2+s^2} = \frac{2}{m(1+\psi)}$, and $p = \frac{s^2-m^2}{m^2+s^2} = \frac{\psi-1}{\psi+1}$
   - $\psi > 1$
   - When  $u = \frac{1}{2}\text{erfc}(\frac{-Z_v}{\sqrt{2}}) \sim \text{Uniform}(0,1) $:
-     $$v = \begin{cases} 0, & \text{if } u \le p \\ \frac{1}{\beta}\text{ln}(\frac{1-p}{1-u}), & \text{if } u \gt p \end{cases}
-    $$
+    
+$$
+v = \begin{cases} 0, & \text{if } u \le p \\
+\frac{1}{\beta}\text{ln}(\frac{1-p}{1-u}), & \text{if } u \gt p \end{cases}
+$$
+
 === DIRECTORY TREE ===
 .\
   |-- CMakeLists.txt\
