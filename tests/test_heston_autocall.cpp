@@ -18,7 +18,7 @@ TEST(HestonAutocallable, AutocallableGBMHestonSLV) {
                    0.4,  0.5,  1.0).finished();
 
 	const double r = params.rates[0];
-    const size_t numObsDates = 8; // Quarterly checks over 2 years
+    const size_t numObsDates = 16; // Quarterly checks over 2 years
     const double dt = 0.25;
     std::vector<double> obsTimes(numObsDates);
     for (size_t k = 0; k < numObsDates; ++k) {
@@ -31,7 +31,7 @@ TEST(HestonAutocallable, AutocallableGBMHestonSLV) {
 	
 	pricer::WorstOfAutocallablePayoff autocall(obsTimes, 1.00, 0.65, 0.10, 100.0);
 	
-	pricer::MonteCarloEngine engine(gbm, 1u << 12, numObsDates, 32);
+	pricer::MonteCarloEngine engine(gbm, 1u << 14, numObsDates, 32);
 	const auto gbmStats = engine.pricePathDependent(autocall, obsTimes, r, true);
 
 	pricer::MultiAssetHestonParams h_params;
@@ -41,15 +41,19 @@ TEST(HestonAutocallable, AutocallableGBMHestonSLV) {
     h_params.corr = params.corr;
 	
 	pricer::HestonParams hp1, hp2, hp3;
-	hp1.v0 = std::pow(params.vols[0], 2); hp2.v0 = std::pow(params.vols[1], 2); hp3.v0 = std::pow(params.vols[2], 2);
-	hp1.rho = -0.7; hp2.rho = -0.7; hp3.rho = -0.7;
+	hp1.v0 = hp1.theta = std::pow(params.vols[0], 2); 
+	hp2.v0 = hp2.theta = std::pow(params.vols[1], 2); 
+	hp3.v0 = hp3.theta = std::pow(params.vols[2], 2);
+	hp1.rho = 0.; hp2.rho = 0.; hp3.rho = 0.;
+	hp1.xi = 0.05; hp2.xi = 0.05; hp3.xi = 0.05;
+	//xi = 0.05: the Heston price matches the GBM price within 4 standard errors plus a small floor
 	h_params.heston = {hp1, hp2, hp3};
 
     //const double exactPrice = pricer::MathUtils::analyticalGeometricBasketCall(
         //params.spots, params.dividends, vols, params.corr, r, strike, T);
 
     pricer::MultiAssetHeston MH(h_params);
-    pricer::HestonMCEngine h_engine(MH, 1u<<12, numObsDates, 43);
+    pricer::HestonMCEngine h_engine(MH, 1u<<14, numObsDates, 43);
 
     const pricer::MCResult res = h_engine.price(autocall, T, r);
 	
@@ -79,11 +83,9 @@ TEST(HestonAutocallable, AutocallableGBMHestonSLV) {
 			<< "Heston SLV: "<< std::setw(16) << slvRes.price
 			<< std::setw(16) << slvRes.stdError << "\n";
                   //<< std::setw(16) << exactPrice << "\n";
-				  
-	EXPECT_TRUE(std::isfinite(gbmStats.price));
-	EXPECT_TRUE(std::isfinite(gbmStats.stdError));
-	EXPECT_TRUE(std::isfinite(res.price));
-	EXPECT_TRUE(std::isfinite(res.stdError));
+	const double diff = res.price - gbmStats.price;
+	const double se   = std::hypot(res.stdError, gbmStats.stdError);
+	EXPECT_NEAR(diff, 0.0, 4.0 * se + 0.05);			  
 	EXPECT_TRUE(std::isfinite(slvRes.price));
 	EXPECT_TRUE(std::isfinite(slvRes.stdError));
     //EXPECT_NEAR(res.price, exactPrice, 3.0 * res.stdError);

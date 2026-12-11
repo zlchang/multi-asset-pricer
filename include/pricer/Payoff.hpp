@@ -40,7 +40,16 @@ public:
 		return {std::max(terminalSpots[0] - terminalSpots[1], 0.0), path.size()-1};
 	}
 };
-
+class TerminalSpotPayoff : public pricer::Payoff {
+    size_t i_;
+public:
+    explicit TerminalSpotPayoff(size_t i) : i_(i) {}
+    using pricer::Payoff::operator();
+    std::pair<double, size_t> operator()(const pricer::PathMatrix& path,
+                                         const Eigen::VectorXd&) const override {
+        return {path.back()[i_], path.size() - 1};
+    }
+};
 class EuropeanCallPayoff : public Payoff {
 private:
     double strike_;

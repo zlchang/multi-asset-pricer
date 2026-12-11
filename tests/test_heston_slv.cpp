@@ -47,7 +47,7 @@ TEST(HestonSLVMarginalTest, CalibratedSLVMatchesLocalVolCallAcrossStrikes) {
     pricer::MultiAssetHestonSLV hslv(slvParams);
 
     constexpr size_t R = 32;
-    constexpr size_t M = 8192;
+    constexpr size_t M = 1u << 14;
     const std::vector<double> strikes = {80.0, 90.0, 100.0, 110.0, 120.0};
 	pricer::HestonSLVMCEngine engine(hslv, M, numSteps, R);
 	const auto leverageGrid = engine.calibrate(maturity, adapter, 1u << 16, 1u << 6);
@@ -78,4 +78,11 @@ TEST(HestonSLVMarginalTest, CalibratedSLVMatchesLocalVolCallAcrossStrikes) {
         EXPECT_TRUE(std::isfinite(slvRes.price));
         EXPECT_NEAR(slvRes.price, lvBench.price, 5.0 * combinedSE + 0.05);
     }
+	//forward test
+	const auto res = engine.price(leverageGrid, pricer::EuropeanCallPayoff(0.0), maturity, r);
+    const double expected = s0 * std::exp(-q * maturity);
+	std::cout<<"Forward test SLV: "<< std::setw(14) << res.price
+                  << std::setw(12) << res.stdError
+			<<"Expected: "<< std::setw(14) << expected << std::endl;
+    EXPECT_NEAR(res.price, expected, 4.0 * res.stdError + 1e-3 * expected);
 }

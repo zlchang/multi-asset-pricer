@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 4.4)
+cmake_minimum_required(VERSION 3.24)
 project(MultiAssetPricer VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -34,7 +34,7 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(GTest)
 # Find the locally installed Google Test package from Homebrew
 #find_package(GTest REQUIRED)
-set(BOOST_INCLUDE_LIBRARIES math)
+set(BOOST_INCLUDE_LIBRARIES math random)
 set(BOOST_ENABLE_CMAKE ON)
 set(BOOST_ENABLE_COMPATIBILITY_TARGETS ON)
 include(FetchContent)
@@ -82,7 +82,7 @@ add_executable(run_tests tests/test_margrabe.cpp
 	tests/test_lrm_fd_autocall.cpp
 	tests/test_pde_rqmc_1d.cpp
 	tests/test_two_asset_adi.cpp
-	tests/test_heston_geometric_basket.cpp
+	tests/test_heston_forward.cpp
 	tests/test_heston_slv.cpp
 	tests/test_heston_autocall.cpp
 	tests/test_heston_analytic.cpp
