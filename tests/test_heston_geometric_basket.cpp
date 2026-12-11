@@ -16,7 +16,7 @@ TEST(HestonGeometricBasket, ThreeAssetsMatchAnalyticalWithin3StdErrors) {
                    0.3,  0.4,  1.0).finished();
 
 	pricer::HestonParams hp1, hp2, hp3;
-	hp1.v0 = vols[0]; hp2.v0 = vols[1]; hp3.v0 = vols[2];
+	hp1.v0 = vols[0]*vols[0]; hp2.v0 = vols[1]*vols[1]; hp3.v0 = vols[2]*vols[2];
 	params.heston = {hp1, hp2, hp3};
 	
     const double r = 0.04;
@@ -34,7 +34,7 @@ TEST(HestonGeometricBasket, ThreeAssetsMatchAnalyticalWithin3StdErrors) {
 	std::cout << std::setw(16) << res.price
                   << std::setw(16) << res.stdError << "\n";
                   //<< std::setw(16) << exactPrice << "\n";
-				  
+			  
 	EXPECT_TRUE(std::isfinite(res.price));
 	EXPECT_TRUE(std::isfinite(res.stdError));
     //EXPECT_NEAR(res.price, exactPrice, 3.0 * res.stdError);

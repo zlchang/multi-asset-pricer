@@ -10,7 +10,12 @@
 #include <vector>
 
 namespace pricer {
-
+inline uint64_t splitmix64(uint64_t x) {
+    x += 0x9E3779B97F4A7C15ULL;
+    x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9ULL;
+    x = (x ^ (x >> 27)) * 0x94D049BB133111EBULL;
+    return x ^ (x >> 31);
+}
 // fn(rep, seed, nPaths) -> Result. Result is one replication's estimate.
 template <class Fn>
 auto parallelReplications(size_t numReps, size_t numPaths, uint64_t masterSeed, Fn&& fn)
@@ -29,7 +34,7 @@ auto parallelReplications(size_t numReps, size_t numPaths, uint64_t masterSeed, 
     auto work = [&] {
         for (size_t r; (r = counter.fetch_add(1)) < numReps; )
             //out[r] = fn(masterSeed + r, base + (r < rem ? 1 : 0));
-			out[r] = fn(masterSeed + r, numPaths);
+			out[r] = fn(splitmix64(masterSeed + r), numPaths);
     };
 
     std::vector<std::future<void>> fs;

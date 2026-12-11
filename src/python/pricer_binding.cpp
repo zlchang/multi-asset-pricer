@@ -12,42 +12,42 @@
 #include <nanobind/eigen/dense.h>      // Automatic conversion between NumPy arrays and Eigen::VectorXd
 #include <nanobind/stl/pair.h>         // Automatic conversion for std::pair<double, size_t>
 #include <nanobind/trampoline.h>       // Allows subclassing C++ Payoff in Python if desired
+#include <nanobind/stl/complex.h>
 
 #include "pricer/RandomizedSobol.hpp"
 #include "pricer/Process.hpp"
 #include "pricer/Payoff.hpp"
 #include "pricer/MonteCarloEngine.hpp"
 #include "pricer/BrownianBridge.hpp"
-
-
+#include "pricer/HestonEngine.hpp"
+#include "pricer/HestonAnalytic.hpp"
 
 namespace nb = nanobind;
 using namespace nb::literals;
-
 using namespace pricer;
-
+// Input aliases (accepts NumPy, PyTorch, JAX, etc.)
 using DoubleArray1D = nb::ndarray<double, nb::ndim<1>, nb::c_contig, nb::device::cpu>;
+using DoubleArray2D = nb::ndarray<double, nb::ndim<2>, nb::c_contig, nb::device::cpu>;
+// Output aliases (converts automatically to numpy.ndarray in Python)
+using NumpyDoubleArray1D = nb::ndarray<nb::numpy, double, nb::ndim<1>, nb::c_contig, nb::device::cpu>;
+using NumpyDoubleArray2D = nb::ndarray<nb::numpy, double, nb::ndim<2>, nb::c_contig, nb::device::cpu>;
 
-static nb::ndarray<nb::numpy, double, nb::ndim<1>> toNumpy1D(std::vector<double>* vec) {
+static NumpyDoubleArray1D toNumpy1D(std::vector<double>* vec) {
     nb::capsule owner(vec, [](void* p) noexcept {
         delete static_cast<std::vector<double>*>(p);
     });
     size_t shape[1] = { vec->size() };
-    return nb::ndarray<nb::numpy, double, nb::ndim<1>>(vec->data(), 1, shape, owner);
+    return NumpyDoubleArray1D(vec->data(), 1, shape, owner);
 }
 
-static nb::ndarray<nb::numpy, double, nb::ndim<2>> toNumpy2D(
+static NumpyDoubleArray2D toNumpy2D(
     std::vector<double>* vec, size_t rows, size_t cols) {
     nb::capsule owner(vec, [](void* p) noexcept {
         delete static_cast<std::vector<double>*>(p);
     });
     size_t shape[2] = { rows, cols };
-    return nb::ndarray<nb::numpy, double, nb::ndim<2>>(vec->data(), 2, shape, owner);
+    return NumpyDoubleArray2D(vec->data(), 2, shape, owner);
 }
-
-namespace nb = nanobind;
-using namespace nb::literals;
-using namespace pricer;
 
 // Trampoline classes enable Python classes to inherit from Payoff / DifferentiablePayoff
 struct PyPayoff : Payoff {
@@ -79,8 +79,67 @@ struct PyDifferentiablePayoff : DifferentiablePayoff {
 };
 
 NB_MODULE(pricer_ext, m) {
-    m.doc() = "Nanobind bindings for BrownianBridge, MathUtils, Monte Carlo Payoff, multivariate GBM pricer, PseudoEngine, and SobolEngine";
+    m.doc() = "Nanobind bindings for HestonEngine, HestonAnalytic, BrownianBridge, MathUtils, Monte Carlo Payoff, multivariate GBM pricer, PseudoEngine, and SobolEngine";
 
+    // 1. Bind the free function heston_cf
+    m.def("heston_cf", &heston_cf,
+          "u"_a, "S"_a, "T"_a, "p"_a,
+          "Evaluate the Heston characteristic function");
+
+    // 2. Bind CachedHestonPricer
+    nb::class_<CachedHestonPricer>(m, "CachedHestonPricer")
+        .def(nb::init<double, double, double, double, const HestonParams&, double, int>(),
+             "S"_a, "r"_a, "q"_a, "T"_a, "p"_a, "u_max"_a = 100.0, "n_steps"_a = 1000)
+        .def("price_call", &CachedHestonPricer::price_call,
+             "K"_a,
+             "Price a European call option for strike K using cached quadrature weights")
+        .def("price_chain", [](const CachedHestonPricer& self, DoubleArray1D strikes) {
+			size_t n = strikes.shape(0);
+			// 1. Copy input view into a vector (or pass spans/pointers if preferred)
+			std::vector<double> strike_vec(strikes.data(), strikes.data() + n);
+
+			// Allocate output buffer on the C++ heap and transfer ownership to NumPy
+			auto out_vec = std::make_unique<std::vector<double>>(n);
+			{
+				nb::gil_scoped_release release;
+				out_vec = std::make_unique<std::vector<double>>(self.price_chain(strike_vec));
+			}
+			return toNumpy1D(out_vec.release());
+		}, "strikes"_a, "Batch price a list of strikes");
+	// 1. Bind HestonParams
+    nb::class_<HestonParams>(m, "HestonParams")
+        .def(nb::init<>())
+        .def(nb::init<double, double, double, double, double>(),
+             "v0"_a = 0.04, "kappa"_a = 1.5, "theta"_a = 0.04, "xi"_a = 0.40, "rho"_a = -0.70)
+        .def_rw("v0", &HestonParams::v0)
+        .def_rw("kappa", &HestonParams::kappa)
+        .def_rw("theta", &HestonParams::theta)
+        .def_rw("xi", &HestonParams::xi)
+        .def_rw("rho", &HestonParams::rho);
+	// 2. Bind MultiAssetHestonParams
+    nb::class_<MultiAssetHestonParams>(m, "MultiAssetHestonParams")
+        .def(nb::init<>())
+        .def_rw("spots", &MultiAssetHestonParams::spots)
+        .def_rw("rates", &MultiAssetHestonParams::rates)
+        .def_rw("dividends", &MultiAssetHestonParams::dividends)
+        .def_rw("heston", &MultiAssetHestonParams::heston)
+        .def_rw("corr", &MultiAssetHestonParams::corr);
+	// 3. Bind MultiAssetHeston
+    nb::class_<MultiAssetHeston>(m, "MultiAssetHeston")
+        .def(nb::init<const MultiAssetHestonParams&>(), "params"_a)
+        .def_prop_ro("num_assets", &MultiAssetHeston::numAssets)
+        .def("initial_spots", &MultiAssetHeston::initialSpots, nb::rv_policy::reference_internal)
+        .def("initial_log_spots", &MultiAssetHeston::initialLogSpots, nb::rv_policy::reference_internal)
+        .def("get_v0s", &MultiAssetHeston::get_v0s, nb::rv_policy::reference_internal);
+    // 4. Bind HestonMCEngine
+    nb::class_<HestonMCEngine>(m, "HestonMCEngine")
+        .def(nb::init<const MultiAssetHeston&, size_t, size_t, size_t, unsigned int>(),
+             "process"_a, "num_paths"_a, "num_steps"_a, "num_reps"_a, "seed"_a = 42,
+             // Keep arg 2 (process) alive at least as long as arg 1 (self)
+             nb::keep_alive<1, 2>())
+        .def("price", &HestonMCEngine::price,
+             "payoff"_a, "maturity"_a, "risk_free_rate"_a, "psi_crit"_a = 1.5);
+			 
   nb::class_<pricer::BrownianBridge>(m, "BrownianBridge")
         .def(nb::init<const std::vector<double>&>(), "times"_a)
         .def_prop_ro("num_steps", &pricer::BrownianBridge::numSteps)

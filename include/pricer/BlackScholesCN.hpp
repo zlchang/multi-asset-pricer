@@ -83,13 +83,11 @@ inline PDEOptionResult solveBlackScholesCrankNicolson(
         }
     }
 
-    const double expDriftMat = std::exp((rate - dividend) * maturity);
-    //const double expRateMat = std::exp(-rate * maturity);
 
     for (size_t step = 0; step < numTimeSteps; ++step) {
-        const double tauRemaining = maturity - static_cast<double>(step) * dt;
-        const double discRem = std::exp(-rate * tauRemaining);
-
+        const double tauNew = static_cast<double>(step+1) * dt;
+        const double discNew = std::exp(-rate * tauNew);
+		const double growNew = std::exp((rate - dividend) * tauNew);
         // Explicit RHS: (I + 0.5*dt*L) v
         for (size_t i = 1; i < numSpaceSteps; ++i) {
             const double lv = alpha * v[i - 1] + beta * v[i] + gamma * v[i + 1];
@@ -97,8 +95,10 @@ inline PDEOptionResult solveBlackScholesCrankNicolson(
         }
 
         // Boundary conditions at xMin and xMax
-        const double vLeft = 0.0;
-        const double vRight = std::max(0.0, std::exp(xMax) * expDriftMat - 100.0 * discRem);
+		//far-field value from the discounted payoff at the forward spot; 
+		//exact for payoffs linear in the tails
+        const double vLeft = discNew * terminalPayoff(Eigen::Vector<double, 1>(std::exp(xMin) * growNew));
+        const double vRight = discNew * terminalPayoff(Eigen::Vector<double, 1>(std::exp(xMax) * growNew));
         rhs.front() -= (-0.5 * dt * alpha) * vLeft;
         rhs.back()  -= (-0.5 * dt * gamma) * vRight;
 
@@ -130,7 +130,6 @@ inline PDEOptionResult solveBlackScholesCrankNicolson(
         v.swap(vNext);
     }
 
-    //(void)expRateMat;
 
     // Interpolate value, Delta, and Gamma at s0
     const double x0 = std::log(s0);
@@ -141,14 +140,20 @@ inline PDEOptionResult solveBlackScholesCrankNicolson(
     const double frac = pos - static_cast<double>(idx);
 
     const double vAtS0 = (1.0 - frac) * v[idx] + frac * v[idx + 1];
-    const double sAtIdx = std::exp(x[idx]);
-    const double vx = (v[idx + 1] - v[idx - 1]) / (2.0 * dx);
-    const double vxx = (v[idx + 1] - 2.0 * v[idx] + v[idx - 1]) / (dx * dx);
+    auto deltaAt = [&](size_t i) {
+		return ((v[i + 1] - v[i - 1]) / (2.0 * dx)) / std::exp(x[i]);
+	};
+	auto gammaAt = [&](size_t i) {
+		const double vx  = (v[i + 1] - v[i - 1]) / (2.0 * dx);
+		const double vxx = (v[i + 1] - 2.0 * v[i] + v[i - 1]) * invDx2;
+		const double si  = std::exp(x[i]);
+		return (vxx - vx) / (si * si);
+	};
 
     PDEOptionResult out;
     out.price = vAtS0;
-    out.delta = vx / sAtIdx;
-    out.gamma = (vxx - vx) / (sAtIdx * sAtIdx);
+    out.delta = (1.0 - frac) * deltaAt(idx) + frac * deltaAt(idx + 1);
+	out.gamma = (1.0 - frac) * gammaAt(idx) + frac * gammaAt(idx + 1);
     return out;
 }
 

@@ -32,8 +32,10 @@ Log(Error, Std) vs. Log(Number of paths) for 2-step geometric basket
 Log(Error, Std) vs. Log(Number of paths) for quarterly one year autocallable, autocall barrier: 0.9, protection barrier: 0.65, coupon: 0.1, nominal: 100
 
 ![Comparison for 4-step 1-year autocallable](images/log-log-slope-autocall.png)
-## Heston volatility model (without a local-volatility leverage surface)
+## Heston model
 $dS_t = (r-q)S_tdt + \sqrt{v_t}S_tdW_t^S$ \
+$dX_t = d\big(\text{ln}(S_t)\big) = (r-q-\frac{1}{2})dt + \sqrt{v_t}dW_t^s$ \
+Quadratic variation: $\langle X \rangle_t = \int_0^{t} v_s ds$\
 $dv_t = \kappa(\theta-v_t)dt + \xi\sqrt{v_t}dW_t^v$ \
 $dW^SdW^v = \rho dt$ \
 $dW_t^v = \rho dW_t^S + \sqrt{1-\rho^2} dW_t^{\perp}$
@@ -81,6 +83,7 @@ v = \begin{cases} 0, & \text{if } u \le p \\
 \frac{1}{\beta}\text{ln}(\frac{1-p}{1-u}), & \text{if } u \gt p \end{cases}
 $$
 
+![Comparison for Heston models and semi-analytic results ](images/heston_vs_analytic.png)
 === DIRECTORY TREE ===
 .\
   |-- CMakeLists.txt\

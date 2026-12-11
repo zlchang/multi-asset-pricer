@@ -41,8 +41,8 @@ TEST(HestonAutocallable, AutocallableGBMHestonSLV) {
     h_params.corr = params.corr;
 	
 	pricer::HestonParams hp1, hp2, hp3;
-	hp1.v0 = params.vols[0]; hp2.v0 = params.vols[1]; hp3.v0 = params.vols[2];
-	hp1.rho = 0.; hp2.rho = 0; hp3.rho = 0;
+	hp1.v0 = std::pow(params.vols[0], 2); hp2.v0 = std::pow(params.vols[1], 2); hp3.v0 = std::pow(params.vols[2], 2);
+	hp1.rho = -0.7; hp2.rho = -0.7; hp3.rho = -0.7;
 	h_params.heston = {hp1, hp2, hp3};
 
     //const double exactPrice = pricer::MathUtils::analyticalGeometricBasketCall(
