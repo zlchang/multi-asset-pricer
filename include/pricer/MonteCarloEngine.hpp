@@ -9,7 +9,7 @@
 namespace pricer {
 
 class MonteCarloEngine {
-//private:
+
 protected:
     const MultivariateGBM& process_;
     size_t numPaths_;

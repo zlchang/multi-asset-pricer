@@ -44,7 +44,7 @@ TEST(HestonSLVMarginalTest, CalibratedSLVMatchesLocalVolCallAcrossStrikes) {
 	adapter.surfaces.push_back(skewSurface);
 
     // Stage 1: Calibrate leverage slices forward across particle ensemble
-    pricer::MultiAssetHestonSLV hslv(slvParams);
+    pricer::MultiAssetHeston hslv(slvParams);
 
     constexpr size_t R = 32;
     constexpr size_t M = 1u << 14;

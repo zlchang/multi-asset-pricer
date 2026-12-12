@@ -16,6 +16,40 @@ namespace pricer {
 			variances_[j] = params.heston[j].v0;
 		}
 	}
+	double MultiAssetHeston::stepHestonSLVLogSpot(double logS, double vCurr, double vNext, double dt, double r, double q, const HestonParams& hp, 
+		double leverageL, double zIndep) const{
+	const double vBar = 0.5 * (std::max(vCurr, 0.0) + std::max(vNext, 0.0));
+    const double l2 = leverageL * leverageL;
+    const double oneMinusRho2 = std::max(1.0 - hp.rho * hp.rho, 0.0);
+
+    const double drift = (r - q - 0.5 * l2 * vBar) * dt;
+    const double rhoTerm =
+        (hp.rho * leverageL / hp.xi) * (std::max(vNext, 0.0) - std::max(vCurr, 0.0) - hp.kappa * (hp.theta - vBar) * dt);
+    const double diffTerm =
+        leverageL * std::sqrt(oneMinusRho2 * vBar * dt) * zIndep;
+
+    return logS + drift + rhoTerm + diffTerm;
+}
+	void MultiAssetHeston::evolveStep(Eigen::VectorXd& logSpots, Eigen::VectorXd &variances, double dt, 
+	const std::vector<LeverageSlice> &leverages, const Eigen::VectorXd& z, const double psiCrit) const{
+		Eigen::VectorXd rawSpotZ(numAssets_);
+		for (size_t j = 0; j < numAssets_; ++j) {
+			rawSpotZ[j] = z[2 * j + 1];
+		}
+		Eigen::VectorXd corrSpotZ = spotCholeskyL_ * rawSpotZ;
+
+		for (size_t j = 0; j < numAssets_; ++j) {
+			const auto& hp = params_.heston[j];
+			const double zV = z[2 * j + 0];
+
+			const double vNext = stepHestonVarianceQE(variances[j], dt, hp, zV, psiCrit);
+			const double lev = leverages[j].evaluate(logSpots[j]);
+
+			logSpots[j] = stepHestonSLVLogSpot(logSpots[j], variances[j], vNext, dt,
+                        params_.rates[j], params_.dividends[j], hp, lev, corrSpotZ[j]);
+			variances[j] = vNext;
+		}
+	}
 	double MultiAssetHeston::stepHestonVarianceQE(double vCurr, double dt, 
 	const HestonParams& hp, const double zV, double psiCrit) const{
 		const double v = std::max(vCurr, 0.0);
@@ -61,13 +95,8 @@ namespace pricer {
 			const auto& hp = params_.heston[j];
 			const double zV = z[2 * j + 0];
 			const double vNext = stepHestonVarianceQE(variances[j], dt, hp, zV, psiCrit);
-			const double vBar = 0.5 * (std::max(variances[j], 0.0) + std::max(vNext, 0.0));
-			const double oneMinusRho2 = std::max(1.0 - hp.rho * hp.rho, 0.0);
-
-			const double diffTerm = std::sqrt(oneMinusRho2) * corrSpotZ[j];
-			const double rhoTerm = (hp.rho / hp.xi) * (std::max(vNext, 0.0) - std::max(variances[j], 0.0) - hp.kappa * (hp.theta - vBar) * dt);
-			const double drift = (params_.rates[j] - params_.dividends[j] - 0.5 * vBar) * dt;
-			logSpots[j] += drift + rhoTerm + std::sqrt(vBar * dt) * diffTerm;
+			logSpots[j] = stepHestonSLVLogSpot(logSpots[j], variances[j], vNext, dt, params_.rates[j], params_.dividends[j], hp, 
+		1.0, corrSpotZ[j]);
 			variances[j] = vNext;
 		}
 	}

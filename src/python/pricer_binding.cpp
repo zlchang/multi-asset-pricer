@@ -21,6 +21,7 @@
 #include "pricer/BrownianBridge.hpp"
 #include "pricer/HestonEngine.hpp"
 #include "pricer/HestonAnalytic.hpp"
+#include "pricer/DupireLocalVol.hpp"
 
 namespace nb = nanobind;
 using namespace nb::literals;
@@ -79,7 +80,32 @@ struct PyDifferentiablePayoff : DifferentiablePayoff {
 };
 
 NB_MODULE(pricer_ext, m) {
-    m.doc() = "Nanobind bindings for HestonEngine, HestonAnalytic, BrownianBridge, MathUtils, Monte Carlo Payoff, multivariate GBM pricer, PseudoEngine, and SobolEngine";
+    m.doc() = "Nanobind bindings for LocalVol surface, HestonEngine, HestonAnalytic, BrownianBridge, MathUtils, Monte Carlo Payoff, multivariate GBM pricer, PseudoEngine, and SobolEngine";
+
+	nb::class_<ParametricSkewLocalVol>(m, "ParametricSkewLocalVol")
+        // Default constructor + keyword-argument constructor matching struct fields
+        .def(nb::init<>())
+        .def("__init__", [](ParametricSkewLocalVol *self,
+                            double s0, double atmVol, double skew,
+                            double smile, double minVol, double maxVol) {
+            new (self) ParametricSkewLocalVol{s0, atmVol, skew, smile, minVol, maxVol};
+        },
+        "s0"_a = 100.0,
+        "atm_vol"_a = 0.22,
+        "skew"_a = -0.35,
+        "smile"_a = 0.15,
+        "min_vol"_a = 0.03,
+        "max_vol"_a = 2.00)
+		// Read-write properties (using PEP 8 snake_case in Python)
+        .def_rw("s0", &ParametricSkewLocalVol::s0)
+        .def_rw("atm_vol", &ParametricSkewLocalVol::atmVol)
+        .def_rw("skew", &ParametricSkewLocalVol::skew)
+        .def_rw("smile", &ParametricSkewLocalVol::smile)
+        .def_rw("min_vol", &ParametricSkewLocalVol::minVol)
+        .def_rw("max_vol", &ParametricSkewLocalVol::maxVol)
+        // Callable interface
+        .def("__call__", &ParametricSkewLocalVol::operator(),
+             "spot"_a, "time"_a = 0.0);
 
     // 1. Bind the free function heston_cf
     m.def("heston_cf", &heston_cf,

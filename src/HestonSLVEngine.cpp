@@ -2,43 +2,6 @@
 #include "pricer/Parallel.hpp"
 
 namespace pricer{
-	MultiAssetHestonSLV::MultiAssetHestonSLV(const MultiAssetHestonParams &params) : MultiAssetHeston(params) {
-	}
-	
-double MultiAssetHestonSLV :: stepHestonSLVLogSpot(double logS, double vCurr, double vNext, double dt, double r, double q, const HestonParams& hp, 
-		double leverageL, double zIndep) const{
-	const double vBar = 0.5 * (std::max(vCurr, 0.0) + std::max(vNext, 0.0));
-    const double l2 = leverageL * leverageL;
-    const double oneMinusRho2 = std::max(1.0 - hp.rho * hp.rho, 0.0);
-
-    const double drift = (r - q - 0.5 * l2 * vBar) * dt;
-    const double rhoTerm =
-        (hp.rho * leverageL / hp.xi) * (vNext - vCurr - hp.kappa * (hp.theta - vBar) * dt);
-    const double diffTerm =
-        leverageL * std::sqrt(oneMinusRho2 * vBar * dt) * zIndep;
-
-    return logS + drift + rhoTerm + diffTerm;
-}
-void MultiAssetHestonSLV::evolveStep(Eigen::VectorXd& logSpots, Eigen::VectorXd &variances, double dt, 
-	const std::vector<LeverageSlice> &leverages, const Eigen::VectorXd& z, const double psiCrit) const{
-		Eigen::VectorXd rawSpotZ(numAssets_);
-		for (size_t j = 0; j < numAssets_; ++j) {
-			rawSpotZ[j] = z[2 * j + 1];
-		}
-		Eigen::VectorXd corrSpotZ = spotCholeskyL_ * rawSpotZ;
-
-		for (size_t j = 0; j < numAssets_; ++j) {
-			const auto& hp = params_.heston[j];
-			const double zV = z[2 * j + 0];
-
-			const double vNext = stepHestonVarianceQE(variances[j], dt, hp, zV, psiCrit);
-			const double lev = leverages[j].evaluate(logSpots[j]);
-
-			logSpots[j] = stepHestonSLVLogSpot(logSpots[j], variances[j], vNext, dt,
-                        params_.rates[j], params_.dividends[j], hp, lev, corrSpotZ[j]);
-			variances[j] = vNext;
-		}
-	}
 MCResult HestonSLVMCEngine::price(const MultiAssetLeverageGrid& leverageGrid, const Payoff& payoff, 
 	double maturity, double riskFreeRate, double psiCrit) const {
 	auto reps = parallelReplications(numReps_, numPaths_, seed_, 

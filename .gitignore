@@ -7,5 +7,4 @@ build/
 *.sh
 *.workspace
 Testing/
-*.ipynb
 # Environment variables and logs

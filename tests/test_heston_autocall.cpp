@@ -70,8 +70,7 @@ TEST(HestonAutocallable, AutocallableGBMHestonSLV) {
 		adapter.surfaces.push_back(skewSurface);
 	}
 	
-	pricer::MultiAssetHestonSLV hslv(h_params);
-	pricer::HestonSLVMCEngine hslv_engine(hslv, 1u<<12, numObsDates, 44);
+	pricer::HestonSLVMCEngine hslv_engine(MH, 1u<<12, numObsDates, 44);
 	
 	const auto leverageGrid = hslv_engine.calibrate(T, adapter, 1u << 16, 1u << 6);
 	const auto slvRes = hslv_engine.price(leverageGrid, autocall, T, r);

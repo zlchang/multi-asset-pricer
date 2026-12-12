@@ -9,7 +9,7 @@ namespace pricer{
 using Complex = std::complex<double>;
 const double PI = std::acos(-1.0);
 
-Complex heston_cf(Complex u, double S, double T, const HestonParams& p) {
+inline Complex heston_cf(Complex u, double S, double T, const HestonParams& p) {
     Complex i(0.0, 1.0);
     double x = std::log(S);
 
