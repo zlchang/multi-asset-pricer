@@ -84,6 +84,35 @@ v = \begin{cases} 0, & \text{if } u \le p \\
 $$
 
 ![Comparison for Heston models and semi-analytic results ](images/heston_vs_analytic.png)
+
+## Dupire local volatility
+
+### Fokker-Planck equation: 
+Probability density of a stochastic process, $X_t = \mu(X_t, t) dt + \sigma(X_t, t) dW_t$, $p(X_t,t)$
+
+$$
+\frac{\partial p}{\partial t} = -\frac{\partial}{\partial X}(\mu p) + \frac{1}{2}\frac{\partial^2}{\partial X^2}(\sigma^2p)
+$$
+### Breeden-Litzenberger link:
+The discounted value ($T=0$) of a European call option with strike $K$ and maturity $T$: $C(K,T) = e^{-rT}\int_{T}^{+\infty}(S_T-K)p(S_T,T)dS$, where $dS_T = (r-q)S_Tdt + \sigma(S_T, T) S_T dW_T$. Using Leibniz rule, we can get:
+
+$$
+\begin{aligned}
+\frac{\partial C}{\partial K} &= -e^{-rT}\int_{K}^{+\infty}pdS_T \\
+\frac{\partial^2 C}{\partial K^2} &= e^{-rT}p
+\end{aligned}
+$$
+
+### Dupire formula:
+
+$$
+\begin{aligned}
+\frac{\partial C}{\partial T} &= -rC + e^{-rT}\int_{T}^{+\infty}(S_T-K)\frac{\partial p}{\partial T}dS_T \\
+&= -qC - (r-q)K\frac{\partial C}{\partial K} + \frac{1}{2}\sigma(K, T)K^2 \frac{\partial^2 C}{\partial K^2} \\
+\sigma(K,T) &= \frac{\frac{\partial C}{\partial T} + qC + (r-q)K\frac{\partial C}{\partial K}}{\frac{1}{2}K^2\frac{\partial^2 C}{\partial K^2}}
+\end{aligned}
+$$
+
 === DIRECTORY TREE ===
 .\
   |-- CMakeLists.txt\
