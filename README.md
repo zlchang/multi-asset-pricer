@@ -1,3 +1,28 @@
+# Multi-Asset Pricer
+
+![CI](https://github.com/zlchang/multi-asset-pricer/actions/workflows/cmake-single-platform.yml/badge.svg)
+
+C++20 Monte Carlo pricer for multi-asset equity derivatives: Heston (Andersen QE) and stochastic-local-vol dynamics, randomized Sobol with Brownian bridge, pathwise / likelihood-ratio Greeks, and PDE/ADI cross-checks.
+
+## Validation
+| Check | Result |
+|---|---|
+| Heston QE vs semi-analytic (Fourier) call price, 7 strikes | max abs z-score 3.3 / 1.1 / 1.7 at 4 / 8 / 16 steps/year (time-step error shrinks with steps) |
+| Heston forward test, 3 assets, ρ ∈ {−0.7, −0.3, 0} | each E[S_T] matches S₀e^{(r−q)T} within 4 SE and 2e-4 relative |
+| Heston autocall (ξ=0.05, ρ=0) vs GBM autocall | 84.95 vs 84.94, difference 0.5σ |
+| SLV vs local-vol Monte Carlo, calls across strikes | (add your max z-score here) |
+
+## Build and test
+```bash
+cmake -S . -B build -G "Ninja" -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+cd build
+ctest --output-on-failure
+```
+## Limitations
+- QE with a trapezoid `v̄` is not exactly martingale-preserving when v0 ≠ θ (relative forward error ~1e-4 at 8 steps/year).
+- Models are not calibrated to market data. The SLV is calibrated to a parametric local-vol surface.
+
 ## Pseudorandom numbers vs. Sobol quasi sequence
 Comparison of random generators: PRNs, Sobol sequence with Cranley-Patterson shift, and Sobol sequence with bit Xor scrambling
 ![Comparison of PRNS, Sobol(CP shift) and Sobol (bit Xor)](images/sobol_vs_prng.png)
@@ -115,7 +140,7 @@ $$
 $$
 
 ## Stochastic Local Volatility (SLV)
-### SLV dynamics
+### SLV dynamics with leverage function $L(t, S_t)$
 Under a risk-neutral measure:
 $dS_t = (r-q) S_t dt + L(t, S_t)\sqrt{v_t}S_tdW_t^S$ \
 $dv_t = \kappa(\theta−v_t)dt + \xi\sqrt{v_t} dW^v$ with $dW^S dW^v = \rho dt$
@@ -178,7 +203,4 @@ $$
   |  |-- HestonSLVEngine.cpp\
   |  |-- HestonEngine.cpp\
   |  |-- MonteCarloEngine.cpp\
-cmake -S . -B build -G "Ninja" -DCMAKE_BUILD_TYPE=Debug \
-cmake --build build -j \
-cd build \
-ctest --output-on-failure \
+
