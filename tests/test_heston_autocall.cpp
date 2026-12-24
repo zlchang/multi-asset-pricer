@@ -2,7 +2,7 @@
 #include "pricer/Payoff.hpp"
 #include "pricer/HestonEngine.hpp"
 #include "pricer/MonteCarloEngine.hpp"
-#include "pricer/DupireLocalVol.hpp"
+#include "pricer/ParametricLocalVol.hpp"
 #include "pricer/HestonSLVEngine.hpp"
 #include "pricer/MathUtils.hpp"
 #include <cmath>

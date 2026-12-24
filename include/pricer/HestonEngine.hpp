@@ -108,10 +108,10 @@ private:
     size_t numAssets_;
 public:
 	MultiAssetHeston(const MultiAssetHestonParams &params);
-	size_t numAssets() const { return numAssets_; }
-	const Eigen::VectorXd& initialSpots() const { return params_.spots; }
-	const Eigen::VectorXd& initialLogSpots() const { return logSpots_; }
-	const Eigen::VectorXd& get_v0s() const { return variances_; }
+	size_t numAssets() const noexcept{ return numAssets_; }
+	const Eigen::VectorXd& initialSpots() const noexcept{ return params_.spots; }
+	const Eigen::VectorXd& initialLogSpots() const noexcept{ return logSpots_; }
+	const Eigen::VectorXd& get_v0s() const noexcept{ return variances_; }
 	void evolveStep(Eigen::VectorXd& logSpots, Eigen::VectorXd &variances, double dt, 
 		const Eigen::VectorXd& z, const double psiCrit = 1.5) const;
 	double stepHestonVarianceQE(double vCurr, double dt, const HestonParams& hp, const double zV, double psiCrit) const;

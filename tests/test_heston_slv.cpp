@@ -1,4 +1,4 @@
-#include "pricer/DupireLocalVol.hpp"
+#include "pricer/ParametricLocalVol.hpp"
 #include "pricer/HestonSLVEngine.hpp"
 #include <Eigen/Dense>
 #include <gtest/gtest.h>

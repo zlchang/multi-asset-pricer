@@ -21,7 +21,7 @@
 #include "pricer/BrownianBridge.hpp"
 #include "pricer/HestonEngine.hpp"
 #include "pricer/HestonAnalytic.hpp"
-#include "pricer/DupireLocalVol.hpp"
+#include "pricer/ParametricLocalVol.hpp"
 
 namespace nb = nanobind;
 using namespace nb::literals;

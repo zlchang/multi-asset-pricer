@@ -21,11 +21,11 @@ private:
 public:
     explicit MultivariateGBM(const MarketParams& params);
 
-    size_t numAssets() const { return numAssets_; }
-    const Eigen::VectorXd& initialSpots() const { return params_.spots; }
-	const Eigen::VectorXd& get_vols() const { return params_.vols;}
-	const Eigen::MatrixXd& get_corr() const { return params_.corr;}
-	const Eigen::MatrixXd& get_choleskyL() const { return choleskyL_;}
+    size_t numAssets() const noexcept{ return numAssets_; }
+    const Eigen::VectorXd& initialSpots() const noexcept{ return params_.spots; }
+	const Eigen::VectorXd& get_vols() const noexcept{ return params_.vols;}
+	const Eigen::MatrixXd& get_corr() const noexcept{ return params_.corr;}
+	const Eigen::MatrixXd& get_choleskyL() const noexcept{ return choleskyL_;}
     // Evolves state S_t to S_{t+dt} given independent standard normal vector Z
     void evolveStep(Eigen::VectorXd& currentSpots, double dt, const Eigen::VectorXd& Z) const;
 	void evolveStep_dW(Eigen::VectorXd& currentSpots, double dt, const Eigen::VectorXd& dW) const;
