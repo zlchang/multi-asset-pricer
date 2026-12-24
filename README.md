@@ -17,8 +17,8 @@ For $X_0 = a$ and $X_T = b$, $X_t = a + \frac{t}{T} (b-a) + B_t$
 
 * Implementation:
 
-$W_T = \sqrt{T}dZ_0$, and $t_m = \frac{t_l+t_r}{2}$ \
-$W_m = W_l + \alpha (W_r - W_l) + \beta dZ_i$ \
+$W_T = \sqrt{T}\, Z_0$, and $t_m = \frac{t_l+t_r}{2}$ \
+$W_m = W_l + \alpha (W_r - W_l) + \beta Z_i$ \
 $\alpha = \frac{t_m - t_l}{t_r - t_l}$ \
 $\beta = \sqrt{\frac{(t_m-t_l)\times(t_r-t_m)}{t_r-t_l}}$
 
@@ -34,44 +34,44 @@ Log(Error, Std) vs. Log(Number of paths) for quarterly one year autocallable, au
 ![Comparison for 4-step 1-year autocallable](images/log-log-slope-autocall.png)
 ## Heston model
 $dS_t = (r-q)S_tdt + \sqrt{v_t}S_tdW_t^S$ \
-$dX_t = d\big(\text{ln}(S_t)\big) = (r-q-\frac{1}{2})dt + \sqrt{v_t}dW_t^s$ \
+$dX_t = d\big(\text{ln}(S_t)\big) = (r-q-\frac{1}{2}v_t)dt + \sqrt{v_t}dW_t^S$ \
 Quadratic variation: $\langle X \rangle_t = \int_0^{t} v_s ds$\
 $dv_t = \kappa(\theta-v_t)dt + \xi\sqrt{v_t}dW_t^v$ \
 $dW^SdW^v = \rho dt$ \
-$dW_t^v = \rho dW_t^S + \sqrt{1-\rho^2} dW_t^{\perp}$
+$dW_t^S = \rho \, dW_t^v + \sqrt{1-\rho^2}\, dW_t^{\perp}$, with $W^{\perp}$ independent of $W^v$
 * Parameters:
   - $\kappa$: mean reversion speed
   - $\theta$: long-run mean variance
   - $\xi$: volatility of volatility, (smile curvature)
   - $\rho$: correlation between $S_t$ and $v_t$ (skew)
-* Feller condition: $2\kappa\theta > \xi^2$
+* Feller condition: $2\kappa\theta \ge \xi^2$
 * Implementation: two independent normal vectors ($Z_v$, $\epsilon_S$) and $Z_S = L\epsilon_S$ (L is the Cholesky decomposition of the correlation matrix among assets):
    $X = \text{log}(S)$ \
    $dX = (r-q-\frac{1}{2}v)dt + \sqrt{v}dW^S$ \
-   $dW^S = \rho dW^v + \sqrt{1-\rho^2}Z_S\sqrt{dt}$ \
-  $dW^v = \frac{1}{\xi\sqrt{v}}(dv - \kappa(\theta-v)dt)$
+  $dW^v = \frac{1}{\xi\sqrt{v}}(dv - \kappa(\theta-v)dt)$ \
+  $dW^{\perp} = Z_S\sqrt{dt}$
 
 $$
 \begin{aligned}
 dX &=  (r-q-\frac{1}{2}v)dt + \sqrt{v}(\rho dW^v + \sqrt{1-\rho^2}Z_S\sqrt{dt}) \\
-&= (r-q-\frac{1}{2}v)dt + \frac{\rho}{\xi}\big(dv - \kappa(\theta-v)dt\big) +  \sqrt{1-\rho^2}Z_S\sqrt{vdt}, \\
+&= (r-q-\frac{1}{2}v)dt + \frac{\rho}{\xi}\big(dv - \kappa(\theta-v)dt\big) +  \sqrt{1-\rho^2}Z_S\sqrt{vdt} \\
 \end{aligned}
 $$
 
-where $dv = v_{t+\Delta t} - v_{t}$, and $v = \bar{v} = \frac{1}{2}(v_{t+\Delta t}+v_t)$ (a trapezoid rule for $\int v\,dt$, so the scheme is approximately, not exactly, a martingale)
+, where $dv = v_{t+\Delta t} - v_{t}$, and $v = \bar{v} = \frac{1}{2}(v_{t+\Delta t}+v_t)$ (a trapezoid rule for $\int v\,dt$, so the scheme is approximately, not exactly, a martingale)
 ### Quadratic-Exponential (QE) Scheme (Andersen 2008)
 #### Volatility moments:
 $m = E[v] = \theta - (\theta - v_t) e^{-\kappa \Delta t}$, given $\frac{dm}{d\Delta t} = \kappa(\theta - m)$ \
 $g = E[v^2]$ and $\frac{dg}{d\Delta t} + 2\kappa g = (2\kappa\theta+\xi^2)m$ \
 $s^2 = \text{Var}[v] = E[v^2] - (E[v])^2 = g - m^2 = \frac{v_t \xi^2}{\kappa}e^{-\kappa \Delta t}(1-e^{-\kappa \Delta t}) + \frac{\theta \xi^2}{2\kappa}(1-e^{-\kappa\Delta t})^2$ 
 #### Dispersion ratio: $\psi=\frac{s^2}{m^2}$
-* $\psi \le \psi_c = 1.5$, high volatility, $v(t+\Delta t) = a(b+Z_v)^2$, where $Z_v \sim N(0,1)$, scaled non-central $\chi^2$ distribution
+* $\psi \le \psi_c = 1.5$, high variance, $v(t+\Delta t) = a(b+Z_v)^2$, where $Z_v \sim N(0,1)$, scaled non-central $\chi^2$ distribution
   - $E[v] = a(b^2+1)$
   - $E[v^2] = a^2(b^4+6b^2+3)$
   - Solve for: $\psi b^4 + (2\psi-4) b^2 + \psi -2 = 0$, and $a = \frac{m}{b^2+1}$
   - $b^2 = \frac{2}{\psi}-1+\sqrt{\frac{2}{\psi}(\frac{2}{\psi}-1)}$
-  - $\psi < 2$ 
-* $\psi \gt \psi_c = 1.5$, volatility approaches zero, $f(v) = p\delta(v) + (1-p)\beta e^{-\beta v} I_{v > 0}$, Dirac $\delta$ mass $p$ and an exponential tail with rate $\beta$
+  - $\psi \le 2$ 
+* $\psi \gt \psi_c = 1.5$, variance approaches zero, $f(v) = p\delta(v) + (1-p)\beta e^{-\beta v} I_{v > 0}$, Dirac $\delta$ mass $p$ and an exponential tail with rate $\beta$
   - $E[v] = \frac{1-p}{\beta}$
   - $E[v^2] = \frac{2(1-p)}{\beta^2}$
   - $\beta = \frac{2m}{m^2+s^2} = \frac{2}{m(1+\psi)}$, and $p = \frac{s^2-m^2}{m^2+s^2} = \frac{\psi-1}{\psi+1}$
@@ -88,18 +88,18 @@ $$
 ## Dupire local volatility
 
 ### Fokker-Planck equation: 
-Probability density of a stochastic process, $X_t = \mu(X_t, t) dt + \sigma(X_t, t) dW_t$, $p(X_t,t)$
+Probability density of a stochastic process, $p(t, X_t)$, where $dX_t = \mu(t, X_t) dt + \sigma(t, X_t) dW_t$, satisfies:
 
 $$
 \frac{\partial p}{\partial t} = -\frac{\partial}{\partial X}(\mu p) + \frac{1}{2}\frac{\partial^2}{\partial X^2}(\sigma^2p)
 $$
 ### Breeden-Litzenberger link:
-The discounted value ($T=0$) of a European call option with strike $K$ and maturity $T$: $C(K,T) = e^{-rT}\int_{T}^{+\infty}(S_T-K)p(S_T,T)dS$, where $dS_T = (r-q)S_Tdt + \sigma(S_T, T) S_T dW_T$. Using Leibniz rule, we can get:
+The discounted value ($T=0$) of a European call option with strike $K$ and maturity $T$: $C(T,K) = e^{-rT}\int_{K}^{+\infty}(S_T-K)p(T, S_T)dS_T$, where $dS_t = (r-q)S_tdt + \sigma(t, S_t) S_t dW_t$. Using Leibniz rule, we can get:
 
 $$
 \begin{aligned}
 \frac{\partial C}{\partial K} &= -e^{-rT}\int_{K}^{+\infty}pdS_T \\
-\frac{\partial^2 C}{\partial K^2} &= e^{-rT}p
+\frac{\partial^2 C}{\partial K^2} &= e^{-rT}p(T,K)
 \end{aligned}
 $$
 
@@ -107,9 +107,26 @@ $$
 
 $$
 \begin{aligned}
-\frac{\partial C}{\partial T} &= -rC + e^{-rT}\int_{T}^{+\infty}(S_T-K)\frac{\partial p}{\partial T}dS_T \\
-&= -qC - (r-q)K\frac{\partial C}{\partial K} + \frac{1}{2}\sigma(K, T)K^2 \frac{\partial^2 C}{\partial K^2} \\
-\sigma(K,T) &= \frac{\frac{\partial C}{\partial T} + qC + (r-q)K\frac{\partial C}{\partial K}}{\frac{1}{2}K^2\frac{\partial^2 C}{\partial K^2}}
+\frac{\partial C}{\partial T} &= -rC + e^{-rT}\int_{K}^{+\infty}(S_T-K)\frac{\partial p}{\partial T}dS_T \\
+&= -qC - (r-q)K\frac{\partial C}{\partial K} + \frac{1}{2}\sigma^2(T, K)K^2 \frac{\partial^2 C}{\partial K^2} \\
+\sigma^2(T,K) &= \frac{\frac{\partial C}{\partial T} + qC + (r-q)K\frac{\partial C}{\partial K}}{\frac{1}{2}K^2\frac{\partial^2 C}{\partial K^2}} \\
+&= \sigma_{\text{dup}}^{2}(T,K)
+\end{aligned}
+$$
+
+## Stochastic Local Volatility (SLV)
+### SLV dynamics
+Under a risk-neutral measure:
+$dS_t = (r-q) S_t dt + L(t, S_t)\sqrt{v_t}S_tdW_t^S$ \
+$dv_t = \kappa(\theta−v_t)dt + \xi\sqrt{v_t} dW^v$ with $dW^S dW^v = \rho dt$
+### Gyöngy's theorem (1986)
+For an multidimensional Itô process $dX_t = \beta_t dt + \delta_t dW_t$, there exist deterministic coefficients: $\mu(t,x) = E(\beta_t|X_t =x)$ and $\sigma(t,x)\sigma^T(t,x) = E[\delta_t\delta^T_t|X_t =x]$ such that the process $dY_t = \mu(t,Y_t)dt + \sigma(t,Y_t)d\tilde{W}_t$ has the same one-dimensional marginal distribution as $X_t$.
+### Variance matching
+
+$$
+\begin{aligned}
+\sigma^2_{\text{dup}}(t,S)S^2 &= L(t,S)^2S^2E[v_t|S_t=S] \\
+L(t,S) &= \sqrt{\frac{\sigma_{\text{dup}}^2(t,S)}{E[v_t|S_t=S]}} = \frac{\sigma_{\text{dup}}(t,S)}{\sqrt{E[v_t|S_t=S]}}
 \end{aligned}
 $$
 
@@ -117,8 +134,10 @@ $$
 .\
   |-- CMakeLists.txt\
   |-- images\
+  |  |-- bbridge.png\
   |  |-- log-log-slope.png\
   |  |-- log-log-slope-autocall.png\
+  |  |-- heston_vs_analytic.png\
   |  |-- sobol_vs_prng.png\
   |-- include\
   |  |-- pricer\
@@ -129,11 +148,12 @@ $$
   |  |  |-- HestonEngine.hpp\
   |  |  |-- Payoff.hpp\
   |  |  |-- BlackScholesCN.hpp\
+  |  |  |-- HestonAnalytic.hpp\
   |  |  |-- HestonSLVEngine.hpp\
   |  |  |-- MonteCarloGreeks.hpp\
-  |  |  |-- Parallel.hpp\
   |  |  |-- Process.hpp\
   |  |  |-- BrownianBridge.hpp\
+  |  |  |-- Parallel.hpp\
   |  |  |-- RandomizedSobol.hpp\
   |-- tests\
   |  |-- test_two_asset_adi.cpp\
@@ -144,10 +164,11 @@ $$
   |  |-- test_heston_autocall.cpp\
   |  |-- test_bridge_autocall.cpp\
   |  |-- test_margrabe.cpp\
+  |  |-- test_heston_analytic.cpp\
   |  |-- test_autocall.cpp\
   |  |-- test_lrm_fd_autocall.cpp\
   |  |-- test_heston_slv.cpp\
-  |  |-- test_heston_geometric_basket.cpp\
+  |  |-- test_heston_forward.cpp\
   |-- README.md\
   |-- src\
   |  |-- MonteCarloGreeks.cpp\
@@ -160,4 +181,4 @@ $$
 cmake -S . -B build -G "Ninja" -DCMAKE_BUILD_TYPE=Debug \
 cmake --build build -j \
 cd build \
-ctest --output-on-failure
+ctest --output-on-failure \
