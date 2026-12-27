@@ -247,7 +247,7 @@ $$
   |  |  |-- MonteCarloEngine.hpp
   |  |  |-- MathUtils.hpp
   |  |  |-- TwoAssetADI.hpp
-  |  |  |-- DupireLocalVol.hpp
+  |  |  |-- ParametricLocalVol.hpp
   |  |  |-- HestonEngine.hpp
   |  |  |-- Payoff.hpp
   |  |  |-- BlackScholesCN.hpp
@@ -281,5 +281,4 @@ $$
   |  |-- HestonSLVEngine.cpp
   |  |-- HestonEngine.cpp
   |  |-- MonteCarloEngine.cpp
-
-```
+‘''
