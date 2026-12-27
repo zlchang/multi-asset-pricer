@@ -8,6 +8,9 @@ namespace pricer {
 MultivariateGBM::MultivariateGBM(const MarketParams& params)
     : params_(params), numAssets_(params.spots.size()) {
     choleskyL_ = MathUtils::computeCholesky(params_.corr);
+	const Eigen::MatrixXd L_inv = 
+		choleskyL_.triangularView<Eigen::Lower>().solve(Eigen::MatrixXd::Identity(numAssets_, numAssets_));
+	choleskyL_inv_T_ = L_inv.transpose();
 }
 
 void MultivariateGBM::evolveStep(Eigen::VectorXd& currentSpots, double dt, const Eigen::VectorXd& Z) const {
@@ -50,17 +53,16 @@ void MultivariateGBM::evolveGreeks_Pathwise(Eigen::VectorXd &spots, Eigen::Vecto
 }
 void MultivariateGBM::evolveGreeks_LRM(Eigen::VectorXd &spots, Eigen::VectorXd &dSpot_dS0, Eigen::VectorXd &dSpot_dVol,
 	double dt, const Eigen::VectorXd& dW, size_t step) const{
-	double sqrtDt = std::sqrt(dt);
 	Eigen::VectorXd eta = choleskyL_ * dW;
 	
-	const Eigen::MatrixXd L_inv =
-		choleskyL_.triangularView<Eigen::Lower>().solve(Eigen::MatrixXd::Identity(numAssets_, numAssets_));
-	const Eigen::MatrixXd L_inv_T = L_inv.transpose();
 	// LRM weights:
-	// For independent shocks (eta == z), d/d(s0[j]) ln p = z[j] / (s0[j] * vols[j] * sqrtT)
-	// and d/d(vols[j]) ln p = (z[j]*z[j] - 1.0) / vols[j] - sqrtT * z[j]
+	// For independent shocks (eta == W), d/d(s0[j]) ln p = W[j] / (s0[j] * vols[j] * dt)
+	// and d/d(vols[j]) ln p = (W[j]*W[j]/dt - 1.0) / vols[j] - W[j]
 	// (since ln S_T,j ~ N(ln s0[j] + (r - q - 0.5*vol^2)*T, vol^2 * T)).
-	const Eigen::VectorXd scoreZ = L_inv_T * dW;
+	// Uses log-density score weights on the marginal log-normal density of S_{T,j}
+	// (exact for uncorrelated assets; for correlated assets with Cholesky L, replace
+	// W[j] / (vols[j] * dt) with (L^{-T} W)[j] / (vols[j] * dt)).
+	const Eigen::VectorXd scoreW = choleskyL_inv_T_ * dW;
 	for (Eigen::Index i = 0; i < numAssets_; ++i) {
 		double r = params_.rates[i];
         double q = params_.dividends[i];
@@ -69,8 +71,8 @@ void MultivariateGBM::evolveGreeks_LRM(Eigen::VectorXd &spots, Eigen::VectorXd &
 		double diffusion = sigma * eta[i];
 		const double factor = std::exp(drift + diffusion);
 		if(step == 0)
-			dSpot_dS0[i] = scoreZ[i] / (spots[i] * sigma * dt);
-		dSpot_dVol[i] += ((eta[i] * scoreZ[i])/dt - 1.0) / sigma - scoreZ[i];
+			dSpot_dS0[i] = scoreW[i] / (spots[i] * sigma * dt);
+		dSpot_dVol[i] += ((eta[i] * scoreW[i])/dt - 1.0) / sigma - scoreW[i];
 		spots[i] *= factor;
 	}
 }

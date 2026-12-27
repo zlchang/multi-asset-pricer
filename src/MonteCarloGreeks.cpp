@@ -31,10 +31,7 @@ GreekEstimate EstimateGreeks::get_estimate(const std::vector<GreekPair> &replica
     return out;
 }
 // Computes Likelihood Ratio Method (LRM) Delta and Vega for diagonal/independent
-// vol parameterization across R Cranley-Patterson shifts.
-// Uses log-density score weights on the marginal log-normal density of S_{T,j}
-// (exact for uncorrelated assets; for correlated assets with Cholesky L, replace
-// z[j] / (vols[j] * sqrtT) with (L^{-T} z)[j] / (vols[j] * sqrtT)).
+// vol parameterization.
 GreekEstimate EstimateGreeks::estimateLRMGreeksRQMC(
     const Payoff& payoff,
     double T,

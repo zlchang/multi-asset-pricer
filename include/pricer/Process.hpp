@@ -17,6 +17,7 @@ private:
     MarketParams params_;
     Eigen::MatrixXd choleskyL_;
     size_t numAssets_;
+	Eigen::MatrixXd  choleskyL_inv_T_;
 
 public:
     explicit MultivariateGBM(const MarketParams& params);
