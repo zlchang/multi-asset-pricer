@@ -157,78 +157,82 @@ L(t,S) &= \sqrt{\frac{\sigma_{\text{dup}}^2(t,S)}{E[v_t|S_t=S]}} = \frac{\sigma_
 $$
 ## Greek Calculations
 ### Likelihood ratio method (LRM)
-For an asset with prices across time steps, $X = (X_{t_0}, X_{t_1}, \cdots, X_{t_M=T})$, and its the joint probability density, $p_{\theta}(X)$, the payoff of a derivative, $Y = e^{-rT}f(X)$, can be written as
+For an asset with prices across time steps, $S = (S_{t_0}, S_{t_1}, \cdots, S_{t_M=T})$, constant volatility, $\sigma$, and its joint probability density, $p_{\theta}(S)$ (smooth in $\theta$ with a common support), the payoff of a derivative, $Y = e^{-rT}f(S)$, can be written as
 
 $$
 \begin{aligned}
 \frac{\partial}{\partial \theta}E[Y] &= \frac{\partial}{\partial \theta} \int e^{-rT}f(x)p_{\theta}(x) dx = \int e^{-rT}f(x) \frac{\partial}{\partial \theta} p_{\theta}(x) dx \\
 &= \int e^{-rT}f(x) \frac{\partial \text{ln}\big (p_{\theta}(x) \big)}{\partial \theta} p_{\theta}(x) dx \\
-&= E[Y\mathcal{S}_{\theta}]
+&= E[YU_{\theta}]
 \end{aligned}
 $$
 
-, where $\mathcal{S}_{\theta}(X) = \frac{\partial \text{ln}\big (p_{\theta}(X) \big)}{\partial \theta}$ is the score function.
+, where $U_{\theta}(S) = \frac{\partial \text{ln}\big (p_{\theta}(S) \big)}{\partial \theta}$ is the score function.
 
-Multistep Markovian paths: $\text{ln}\big (p (X_{t_0}, X_{t_1}, \cdots, X_{t_M})\big) = \sum_{m=1}^{M} \text{ln}\big ( p(S_{t_m}\vert S_{t_{m-1}}) \big)$
+Multistep Markovian paths: $\text{ln}\big (p (S_{t_0}, S_{t_1}, \cdots, S_{t_M})\big) = \sum_{m=1}^{M} \text{ln}\big ( p(S_{t_m}\vert S_{t_{m-1}}) \big)$
 
-For Delta ($\Delta$): $\text{ln}\big ( p_{\Delta}(S_{t_m}\vert S_{t_{m-1}}) \big) = 0$ when $m > 1$
+For Delta ($\Delta$): $\frac{\partial\text{ln}\big ( p_{\Delta}(S_{t_m}\vert S_{t_{m-1}}) \big)}{\partial S_0} = 0$ when $m > 1$
 
-Under risk-neutral, one asset with $S_T = S_0 e^{(\mu - \frac{1}{2}\sigma^2)T + \sigma T Z}$, where $\mu = r-q$ and $Z = \frac{\text{ln}\frac{S_T}{S_0}-(\mu-\frac{1}{2}\sigma^2)}{\sigma \sqrt{T}} = u(S_T, S_0) \sim N(0, 1)$
+Under risk-neutral, one asset with $S_T = S_0 e^{(\mu - \frac{1}{2}\sigma^2)T + \sigma \sqrt{T} Z}$, where $\mu = r-q$ and $Z = \frac{\text{ln}\frac{S_T}{S_0}-(\mu-\frac{1}{2}\sigma^2)T}{\sigma \sqrt{T}} = u(S_T, S_0) \sim N(0, 1)$
 
 From $t$ to $t+\Delta t$, $p(S_{t+\Delta t} \vert S_t) = \frac{\partial u(S_{t+\Delta t}, S_t)}{\partial S_{t+\Delta t}}\frac{1}{\sqrt{2\pi}}e^{-\frac{u^2(S_{t+\Delta t}, S_t)}{2}} = \frac{1}{S_{t+\Delta t}\sigma \sqrt{\Delta t}} \frac{1}{\sqrt{2\pi}}e^{-\frac{u^2(S_{t+\Delta t}, S_t)}{2}}$, and $\text{ln}\big( p(S_{t+\Delta t} \vert S_t) \big) = \text{ln}(\frac{1}{\sigma}) - \frac{1}{2} u^2(S_{t+\Delta t}, S_t) + \text{const}$
 
 One period example:
 $$
 \begin{aligned}
-\mathcal{S}_\Delta &= \frac{\text{ln}\big( p(S_{T} \vert S_0) \big)}{\partial S_0} = -u(S_T, S_0)\frac{u(S_T, S_0)}{\partial S_0} \\
+U_\Delta &= \frac{\partial \text{ln}\big( p(S_{T} \vert S_0) \big)}{\partial S_0} = -u(S_T, S_0)\frac{\partial u(S_T, S_0)}{\partial S_0} \\
 &= \frac{Z}{S_0\sigma \sqrt{T}} \\
-\mathcal{S}_\mathcal{V} &= \frac{\text{ln}\big( p(S_{T} \vert S_0) \big)}{\partial \sigma} = -\frac{1}{\sigma} - u(S_T, S_0)\frac{u(S_T, S_0)}{\partial \sigma} \\
+U_\mathcal{V} &= \frac{\partial \text{ln}\big( p(S_{T} \vert S_0) \big)}{\partial \sigma} = -\frac{1}{\sigma} - u(S_T, S_0)\frac{\partial u(S_T, S_0)}{\partial \sigma} \\
 &= \frac{Z^2-1}{\sigma} - Z\sqrt{T}
 \end{aligned}
 $$
 
-For multi-asset derivatives with $d$ assets and correlation of log returns $R = LL^{T}$: we define $Z = u = L\epsilon \sim N(0, R)$
+For multi-asset derivatives with $d$ assets and correlation of log returns $R = LL^{T}$: we define $Z = u = L\epsilon = L\frac{dW}{\sqrt{dt}} \sim N(0, R)$
 
 $$
 \begin{aligned}
-S_{i, t+\Delta t} &= S_{i,t} e^{(\mu - \frac{1}{2}\sigma^2)\Delta t + \sigma_i \Delta t Z_i} \\
-u_i &= Z_i = \frac{\text{ln}\frac{S_{i,t+\Delta t}}{S_{i,t}}-(\mu-\frac{1}{2}\sigma_i^2)}{\sigma_i \sqrt{\Delta t}} \\
-\frac{\partial u_i}{\partial S_i} &= \frac{-1}{S_{i}\sigma_i \sqrt{\Delta t}}
+S_{i, t+\Delta t} &= S_{i,t} e^{(\mu_i - \frac{1}{2}\sigma_i^2)\Delta t + \sigma_i \sqrt{\Delta t} Z_i} \\
+u_i &= Z_i = \frac{\text{ln}\frac{S_{i,t+\Delta t}}{S_{i,t}}-(\mu_i-\frac{1}{2}\sigma_i^2)\Delta t}{\sigma_i \sqrt{\Delta t}} \\
+\frac{\partial u_i}{\partial S_{i,t}} &= \frac{-1}{S_{i,t}\sigma_i \sqrt{\Delta t}} \\
+\frac{\partial u_i}{\partial S_{i,t+\Delta t}} &= \frac{1}{S_{i,t+\Delta t}\sigma_i \sqrt{\Delta t}}
 \end{aligned}
 $$
 
-$ \frac{\partial u_i}{\partial S_j} = 0$ when $i \neq j$, therefore the Jacobian determinant of the transformation from $S$ to $u$ is $\mathcal{J} = \prod_{i=1}^d \frac{1}{S_{i}\sigma_i \sqrt{\Delta t}}$
+$ \frac{\partial u_i}{\partial S_j} = 0$ when $i \neq j$, therefore the Jacobian determinant of the transformation from $S$ to $u$ is $\mathcal{J} = \prod_{i=1}^d \frac{1}{S_{i, t+\Delta t}\sigma_i \sqrt{\Delta t}}$
 
 $$
 \begin{aligned}
-p(S_{t+\Delta t} \vert S_{t}) &= \frac{1}{(\sqrt{2\pi})^{\frac{d}{2}}\sqrt{\lvert R \rvert}} \mathcal{J}e^{-\frac{1}{2}u^TR^{-1}u} \\
+p(S_{t+\Delta t} \vert S_{t}) &= \frac{1}{(\sqrt{2\pi})^{d}\sqrt{\lvert R \rvert}} \lvert \mathcal{J} \rvert e^{-\frac{1}{2}u^TR^{-1}u} \\
 \text{ln}\big ( p(S_{t+\Delta t} \vert S_{t}) \big) &= \sum_{i=1}^d\text{ln}(\frac{1}{\sigma_i}) - \frac{1}{2}u^T R^{-1} u + \text{const}
 \end{aligned}
 $$
 
 $$
 \begin{aligned}
-\mathcal{S}_{\Delta_i} &= \frac{\text{ln}(p)}{\partial S_{i,0}} = - (\frac{\partial u}{\partial S_{i,0}})^TR^{-1}u \\
+U_{\Delta_i} &= \frac{\partial \text{ln}(p)}{\partial S_{i,0}} = - (\frac{\partial u}{\partial S_{i,0}})^TR^{-1}u \\
 R^{-1}u & = (LL^T)^{-1} L \epsilon = L^{-T}\epsilon \\
-\mathcal{S}_{\Delta_i}  &= \frac{(L^{-T}\epsilon)_i}{S_{i,0}\sigma_i \sqrt{\Delta t}}
+U_{\Delta_i}  &= \frac{(L^{-T}\epsilon)_i}{S_{i,0}\sigma_i \sqrt{\Delta t}} = \frac{(L^{-T}dW)_i}{S_{i,0}\sigma_i \Delta t}
 \end{aligned}
 $$
 
 $$
 \begin{aligned}
-\mathcal{S}_{\mathcal{V_i}} &= \frac{\text{ln}(p)}{\partial \sigma_i} \\
+U_{\mathcal{V_i}} &= \frac{\partial \text{ln}(p)}{\partial \sigma_i} \\
 & = -\frac{1}{\sigma_i} - (\frac{\partial u}{\partial \sigma_i})^TR^{-1}u \\
 &= -\frac{1}{\sigma_i} - (-\frac{(L\epsilon)_i}{\sigma_i}+\sqrt{\Delta t}) (L^{-T}\epsilon)_i \\
-& = \frac{(L\epsilon)_i(L^{-T}\epsilon)_i-1}{\sigma_i} - \sqrt{\Delta t}(L^{-T}\epsilon)_i
+& = \frac{(L\epsilon)_i(L^{-T}\epsilon)_i-1}{\sigma_i} - \sqrt{\Delta t}(L^{-T}\epsilon)_i \\
+& = \frac{(LdW)_i(L^{-T}dW)_i-\Delta t}{\sigma_i \Delta t} - (L^{-T}dW)_i
 \end{aligned}
 $$
 
-For multiple periods from $t_0$ to $t_m$ with equal interval $\Delta t$:
+For multiple periods from $t_0$ to $t_M$ with equal interval $\Delta t$:
 
 $$
 \begin{aligned}
-\mathcal{S}_{\mathcal{V_i}, t_m} &= \sum_{m=1}^{M} \mathcal{S}_{\mathcal{V_i}, t_m} \\
-&= \sum_{m=1}^{M}  \frac{(L\epsilon_m)_i(L^{-T}\epsilon_m)_i-1}{\sigma_i} - \sqrt{\Delta t}(L^{-T}\epsilon_m)_i
+U_{\Delta_i}  &= \sum_{m=1}^{M} \frac{\partial \text{ln}(p_m)}{\partial S_{i,0}} \\
+& = \frac{(L^{-T}dW_1)_i}{S_{i,0}\sigma_i \Delta t} \\
+U_{\mathcal{V_i}} &= \sum_{m=1}^{M} \frac{\partial \text{ln}(p_m)}{\partial \sigma_i} \\
+&= \sum_{m=1}^{M}  \frac{(LdW_m)_i(L^{-T}dW_m)_i-\Delta t}{\sigma_i \Delta t} - (L^{-T}dW_m)_i
 \end{aligned}
 $$
 
