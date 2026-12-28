@@ -1,34 +1,52 @@
 # Multi-Asset Pricer
 
 ## Brownian bridge
-* For time, $t \in (0, T)$: $B_t = W_t - \frac{t}{T}W_T$ and $B_0 = B_T = 0$ \
-Note: $\text{cov}(W_t, W_T) = t$, then \
-$E(B_t) = 0$, \
-$\text{Var}(B_t) = t+(\frac{t}{T})^2T - 2 \frac{t}{T} t = t - \frac{t^2}{T}$ \
-$\text{cov}(B_s, B_t) = \text{min}(s,t) - \frac{st}{T}$ \
+* For time, $t \in (0, T)$: $B_t = W_t - \frac{t}{T} W_T$ and $B_0 = B_T = 0$
+  
+Note: $\text{cov}(W_t, W_T) = t$, then
+
+$E(B_t) = 0$,
+
+$\text{Var}(B_t) = t+(\frac{t}{T})^2T - 2 \frac{t}{T} t = t - \frac{t^2}{T}$
+
+$\text{cov}(B_s, B_t) = \text{min}(s,t) - \frac{st}{T}$
 
 * Conditional probability:
 
-$E(W_t | W_T = y) = \frac{t}{T} y$, and $\text{Var}(W_t | W_T = y) = t - \frac{t^2}{T}$ \
-Note: $W_t = \frac{t}{T}W_T + (W_t - \frac{t}{T}W_T)$ \
+$E(W_t | W_T = y) = \frac{t}{T} y$, and $\text{Var}(W_t | W_T = y) = t - \frac{t^2}{T}$
+
+Note: $W_t = \frac{t}{T}W_T + (W_t - \frac{t}{T}W_T)$
+
 For $X_0 = a$ and $X_T = b$, $X_t = a + \frac{t}{T} (b-a) + B_t$
 
 * Implementation:
 
-$W_T = \sqrt{T} Z_0$, and $t_m = \frac{t_l+t_r}{2}$ \
-$W_m = W_l + \alpha (W_r - W_l) + \beta Z_i$ \
-$\alpha = \frac{t_m - t_l}{t_r - t_l}$ \
+$W_T = \sqrt{T} Z_0$, and $t_m = \frac{t_l+t_r}{2}$
+
+$W_m = W_l + \alpha (W_r - W_l) + \beta Z_i$
+
+$\alpha = \frac{t_m - t_l}{t_r - t_l}$
+
 $\beta = \sqrt{\frac{(t_m-t_l)\times(t_r-t_m)}{t_r-t_l}}$
 
-
-
 ## Heston model
-$dS_t = (r-q)S_tdt + \sqrt{v_t}S_tdW_t^S$ \
-$dX_t = d\big(\text{ln}(S_t)\big) = (r-q-\frac{1}{2}v_t)dt + \sqrt{v_t}dW_t^S$ \
-Quadratic variation: $\langle X \rangle_t = \int_0^{t} v_s ds$\
-$dv_t = \kappa(\theta-v_t)dt + \xi\sqrt{v_t}dW_t^v$ \
-$dW^SdW^v = \rho dt$ \
-$dW_t^S = \rho \, dW_t^v + \sqrt{1-\rho^2}\, dW_t^{\perp}$, with $W^{\perp}$ independent of $W^v$
+
+$$
+\begin{aligned}
+dS_t 
+&= (r-q)S_tdt + \sqrt{v_t}S_tdW_t^S \\
+dX_t 
+&= d\big(\text{ln}(S_t)\big) = (r-q-\frac{1}{2}v_t)dt + \sqrt{v_t}dW_t^S
+\end{aligned}
+$$
+
+Quadratic variation: $\langle X \rangle_t = \lim\limits_{|P|\rightarrow 0} \sum_{k=1}^{n}(X_{t_k}-X_{t_{k-1}})^2 = \int_0^{t} v_s ds$, where $|P|=\max(t_k-t_{k-1})$ and $t_0=0,\dots,t_n=t$
+
+$dv_t = \kappa(\theta-v_t)dt + \xi\sqrt{v_t}dW_t^v$
+
+$dW^SdW^v = \rho dt$
+
+$dW_t^S = \rho dW_t^v + \sqrt{1-\rho^2}dW_t^{\perp}$, with $W^{\perp}$ independent of $W^v$
 * Parameters:
   - $\kappa$: mean reversion speed
   - $\theta$: long-run mean variance
@@ -36,9 +54,12 @@ $dW_t^S = \rho \, dW_t^v + \sqrt{1-\rho^2}\, dW_t^{\perp}$, with $W^{\perp}$ ind
   - $\rho$: correlation between $S_t$ and $v_t$ (skew)
 * Feller condition: $2\kappa\theta \ge \xi^2$
 * Implementation: two independent normal vectors ($Z_v$, $\epsilon_S$) and $Z_S = L\epsilon_S$ (L is the Cholesky decomposition of the correlation matrix among assets):
-   $X = \text{log}(S)$ \
-   $dX = (r-q-\frac{1}{2}v)dt + \sqrt{v}dW^S$ \
-  $dW^v = \frac{1}{\xi\sqrt{v}}(dv - \kappa(\theta-v)dt)$ \
+   $X = \text{log}(S)$
+  
+   $dX = (r-q-\frac{1}{2}v)dt + \sqrt{v}dW^S$
+  
+  $dW^v = \frac{1}{\xi\sqrt{v}}(dv - \kappa(\theta-v)dt)$
+  
   $dW^{\perp} = Z_S\sqrt{dt}$
 
 $$
@@ -48,12 +69,15 @@ dX &=  (r-q-\frac{1}{2}v)dt + \sqrt{v}(\rho dW^v + \sqrt{1-\rho^2}Z_S\sqrt{dt}) 
 \end{aligned}
 $$
 
-, where $dv = v_{t+\Delta t} - v_{t}$, and $v = \bar{v} = \frac{1}{2}(v_{t+\Delta t}+v_t)$ (a trapezoid rule for $\int v\,dt$, so the scheme is approximately, not exactly, a martingale)
+, where $dv = v_{t+\Delta t} - v_{t}$, and $v = \bar{v} = \frac{1}{2}(v_{t+\Delta t}+v_t)$ (a trapezoid rule for $\int vdt$, so the scheme is approximately, not exactly, a martingale)
 ### Quadratic-Exponential (QE) Scheme (Andersen 2008)
 #### Volatility moments:
-$m = E[v] = \theta - (\theta - v_t) e^{-\kappa \Delta t}$, given $\frac{dm}{d\Delta t} = \kappa(\theta - m)$ \
-$g = E[v^2]$ and $\frac{dg}{d\Delta t} + 2\kappa g = (2\kappa\theta+\xi^2)m$ \
-$s^2 = \text{Var}[v] = E[v^2] - (E[v])^2 = g - m^2 = \frac{v_t \xi^2}{\kappa}e^{-\kappa \Delta t}(1-e^{-\kappa \Delta t}) + \frac{\theta \xi^2}{2\kappa}(1-e^{-\kappa\Delta t})^2$ 
+$m = E[v] = \theta - (\theta - v_t) e^{-\kappa \Delta t}$, given $\frac{dm}{d\Delta t} = \kappa(\theta - m)$ 
+
+$g = E[v^2]$ and $\frac{dg}{d\Delta t} + 2\kappa g = (2\kappa\theta+\xi^2)m$ 
+
+$s^2 = \text{Var}[v] = E[v^2] - (E[v])^2 = g - m^2 = \frac{v_t \xi^2}{\kappa}e^{-\kappa \Delta t}(1-e^{-\kappa \Delta t}) + \frac{\theta \xi^2}{2\kappa}(1-e^{-\kappa\Delta t})^2$
+
 #### Dispersion ratio: $\psi=\frac{s^2}{m^2}$
 * $\psi \le \psi_c = 1.5$, high variance, $v(t+\Delta t) = a(b+Z_v)^2$, where $Z_v \sim N(0,1)$, scaled non-central $\chi^2$ distribution
   - $E[v] = a(b^2+1)$
@@ -66,7 +90,7 @@ $s^2 = \text{Var}[v] = E[v^2] - (E[v])^2 = g - m^2 = \frac{v_t \xi^2}{\kappa}e^{
   - $E[v^2] = \frac{2(1-p)}{\beta^2}$
   - $\beta = \frac{2m}{m^2+s^2} = \frac{2}{m(1+\psi)}$, and $p = \frac{s^2-m^2}{m^2+s^2} = \frac{\psi-1}{\psi+1}$
   - $\psi > 1$
-  - When  $u = \frac{1}{2}\text{erfc}(\frac{-Z_v}{\sqrt{2}}) \sim \text{Uniform}(0,1) $:
+  - When $u = \frac{1}{2}\text{erfc}(\frac{-Z_v}{\sqrt{2}}) \sim \text{Uniform}(0,1)$:
     
 $$
 v = \begin{cases} 0, & \text{if } u \le p \\
@@ -105,7 +129,8 @@ $$
 ## Stochastic Local Volatility (SLV)
 ### SLV dynamics with leverage function $L(t, S_t)$
 Under a risk-neutral measure:
-$dS_t = (r-q) S_t dt + L(t, S_t)\sqrt{v_t}S_tdW_t^S$ \
+$dS_t = (r-q) S_t dt + L(t, S_t)\sqrt{v_t}S_tdW_t^S$
+
 $dv_t = \kappa(\theta - v_t)dt + \xi\sqrt{v_t} dW^v$ with $dW^S dW^v = \rho dt$
 ### Gyöngy's theorem (1986)
 For a multidimensional Itô process $dX_t = \beta_t dt + \delta_t dW_t$, there exist deterministic coefficients: $\mu(t,x) = E(\beta_t|X_t =x)$ and $\sigma(t,x)\sigma^T(t,x) = E[\delta_t\delta^T_t|X_t =x]$ such that the process $dY_t = \mu(t,Y_t)dt + \sigma(t,Y_t)d\tilde{W}_t$ has the same one-dimensional marginal distribution as $X_t$.
@@ -161,7 +186,7 @@ u_{i,t+\Delta t} &= Z_{i,t+\Delta t} = \frac{\text{ln}\frac{S_{i,t+\Delta t}}{S_
 \end{aligned}
 $$
 
-$ \frac{\partial u_i}{\partial S_j} = 0$ when $i \neq j$, therefore the Jacobian determinant of the transformation from $S$ to $u$ is $\mathcal{J} = \prod_{i=1}^d \frac{1}{S_{i, t+\Delta t}\sigma_i \sqrt{\Delta t}}$
+$\frac{\partial u_i}{\partial S_j} = 0$ when $i \neq j$, therefore the Jacobian determinant of the transformation from $S$ to $u$ is $\mathcal{J} = \prod_{i=1}^d \frac{1}{S_{i, t+\Delta t}\sigma_i \sqrt{\Delta t}}$
 
 $$
 \begin{aligned}
@@ -322,18 +347,21 @@ $V_i$ denotes $V_i^{n+1}$, the unknown at the new time level.
 Forward sweep: 
 Define $\tilde d_1 = d_1-aV_0$, $\tilde d_{M-1} = d_{M-1}-cV_M$ and $\tilde d_i = d_i$ for $1<i<M-1$
 
-$b_1^{\prime} = b, \, d_1^{\prime} = \tilde d_1$
+$b_1^{\prime} = b,\quad d_1^{\prime} = \tilde d_1$
 
-$b_i^{\prime} = b-\frac{a}{b_{i-1}^{\prime}}c, \, d_i^{\prime} = \tilde d_i-\frac{a}{b_{i-1}^{\prime}}d_{i-1}^{\prime}$ for $i=2,\dots, M-1$
+$b_i^{\prime} = b-\frac{a}{b_{i-1}^{\prime}}c, \quad d_i^{\prime} = \tilde d_i-\frac{a}{b_{i-1}^{\prime}}d_{i-1}^{\prime}$ for $i=2,\dots, M-1$
 
-Backward sweep: 
+Backward sweep:
+
 $V_{M-1} = \frac{d^{\prime}_{M-1}}{b_{M-1}^{\prime}}$,
 
 $V_{i} = \frac{d^{\prime}_{i}-cV_{i+1}}{b_{i}^{\prime}}$ for $i=M-2,\dots, 1$
 
 ### Boundary conditions
 General case: payoffs $V_0^0$, and $V_M^0$ at $\tau=0$: $V_0^n=V_0^0e^{-r\tau_n}, V_M^n=V_M^0e^{-r\tau_n}$ for $n=1,\dots, N$
-For a European call option, $V=\text{max}(e^x-K, 0)$ at $\tau = 0$, and $V_0^n = 0, \, V_M^{n} = e^{x_M}e^{-q\tau_n}-Ke^{-r\tau_n}$
+
+For a European call option, $V=\text{max}(e^x-K, 0)$ at $\tau = 0$, and $V_0^n = 0, \quad V_M^{n} = e^{x_M}e^{-q\tau_n}-Ke^{-r\tau_n}$
+
 For a European put option, $V=\text{max}(K-e^x, 0)$ at $\tau = 0$, and $V_0^n=Ke^{-r\tau_n}-e^{x_0}e^{-q\tau_n}, V_M^n=0$
 
 

@@ -7,4 +7,8 @@ build/
 *.sh
 *.workspace
 Testing/
+doc/*
+!docs/doc.md
+!docs/doc.pdf
+!docs/doc.tex
 # Environment variables and logs
