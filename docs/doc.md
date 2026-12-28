@@ -119,7 +119,7 @@ L(t,S) &= \sqrt{\frac{\sigma_{\text{dup}}^2(t,S)}{E[v_t|S_t=S]}} = \frac{\sigma_
 $$
 ## Greek Calculations
 ### Likelihood ratio method (LRM)
-For an asset with prices across time steps, $S = (S_{t_0}, S_{t_1}, \cdots, S_{t_M=T})$, constant volatility, $\sigma$, and its joint probability density, $p_{\theta}(S)$ (smooth in $\theta$ with a common support), the payoff of a derivative, $Y = e^{-rT}f(S)$, can be written as
+For an asset with prices across time steps, $S = (S_{t_0=0}, S_{t_1}, \cdots, S_{t_M=T})$, constant volatility, $\sigma$, and its joint probability density, $p_{\theta}(S)$ (smooth in $\theta$ with a common support), the payoff of a derivative, $Y = e^{-rT}f(S)$, can be written as
 
 $$
 \begin{aligned}
@@ -154,10 +154,10 @@ For multi-asset derivatives with $d$ assets and correlation of log returns $R = 
 
 $$
 \begin{aligned}
-S_{i, t+\Delta t} &= S_{i,t} e^{(\mu_i - \frac{1}{2}\sigma_i^2)\Delta t + \sigma_i \sqrt{\Delta t} Z_i} \\
-u_i &= Z_i = \frac{\text{ln}\frac{S_{i,t+\Delta t}}{S_{i,t}}-(\mu_i-\frac{1}{2}\sigma_i^2)\Delta t}{\sigma_i \sqrt{\Delta t}} \\
-\frac{\partial u_i}{\partial S_{i,t}} &= \frac{-1}{S_{i,t}\sigma_i \sqrt{\Delta t}} \\
-\frac{\partial u_i}{\partial S_{i,t+\Delta t}} &= \frac{1}{S_{i,t+\Delta t}\sigma_i \sqrt{\Delta t}}
+S_{i, t+\Delta t} &= S_{i,t} e^{(\mu_i - \frac{1}{2}\sigma_i^2)\Delta t + \sigma_i \sqrt{\Delta t} Z_{i,t+\Delta t}} \\
+u_{i,t+\Delta t} &= Z_{i,t+\Delta t} = \frac{\text{ln}\frac{S_{i,t+\Delta t}}{S_{i,t}}-(\mu_i-\frac{1}{2}\sigma_i^2)\Delta t}{\sigma_i \sqrt{\Delta t}} \\
+\frac{\partial u_{i,t+\Delta t}}{\partial S_{i,t}} &= \frac{-1}{S_{i,t}\sigma_i \sqrt{\Delta t}} \\
+\frac{\partial u_{i,t+\Delta t}}{\partial S_{i,t+\Delta t}} &= \frac{1}{S_{i,t+\Delta t}\sigma_i \sqrt{\Delta t}}
 \end{aligned}
 $$
 
@@ -198,3 +198,143 @@ U_{\mathcal{V_i}} &= \sum_{m=1}^{M} \frac{\partial \text{ln}(p_m)}{\partial \sig
 &= \sum_{m=1}^{M}  \frac{(LdW_m)_i(L^{-T}dW_m)_i-\Delta t}{\sigma_i \Delta t} - (L^{-T}dW_m)_i
 \end{aligned}
 $$
+
+### Pathwise
+For an asset with prices across time steps, $S = (S_{t_0=0}, S_{t_1}, \cdots, S_{t_M = T})$, the payoff of its derivative is $Y = e^{-rT}f(S)$, where $f$ must be continuous and piecewise differentiable in $S$:
+
+$$
+\begin{aligned}
+\frac{\partial E[Y]}{\partial \theta} &= \frac{\partial E[e^{-rT}f(S)]}{\partial \theta} \\
+&= E[e^{-rT}\frac{\partial f(S)}{\partial \theta}] = E[e^{-rT}\frac{\partial f(S)}{\partial S}\frac{d S}{d \theta}] \\
+& = E[e^{-rT}\sum_{m=0}^{M} \frac{\partial f(S)}{\partial S_{t_m}}\frac{d S_{t_m}}{d \theta}]
+\end{aligned}
+$$
+
+For multi asset derivatives with $d$ assets: $\frac{\partial E[Y]}{\partial \theta} = E[e^{-rT}\sum_{i=1}^{d}\sum_{m=0}^{M} \frac{\partial f(S)}{\partial S_{i, t_m}}\frac{d S_{i, t_m}}{d \theta}]$
+
+Under risk-neutral and constant volatility $\sigma$, $S_{t_m} = S_{t_{m-1}} e^{(\mu-\frac{1}{2}\sigma^2)\Delta t + \sigma \sqrt{\Delta t}Z_{t_m}}$, and $\Delta t = t_m - t_{m-1}$:
+
+$$
+\begin{aligned}
+\frac{\partial S_{t_m}}{\partial S_{t_{m-1}}} &= \frac{S_{t_m}}{S_{t_{m-1}}} \\
+\frac{\partial S_{t_m}}{\partial \sigma} &= S_{t_m}(-\sigma \Delta t + \sqrt{\Delta t}Z_{t_m})
+\end{aligned}
+$$
+
+We can calculate first $\frac{d S_{t_m}}{d S_0}$ and $\frac{d S_{t_m}}{d \sigma}$:
+
+$$
+\begin{aligned}
+\frac{d S_{t_m}}{d S_0} &= \frac{\partial S_{t_m}}{\partial S_{t_{m-1}}}\frac{d S_{t_{m-1}}}{d S_0} + \frac{\partial S_{t_m}}{\partial S_0} \\
+&= \frac{\partial S_{t_m}}{\partial S_{t_{m-1}}}\frac{\partial S_{t_{m-1}}}{\partial S_{t_{m-2}}} \cdots \frac{\partial S_{t_1}}{\partial S_{t_{0}}} \\
+&= \frac{S_{t_m}}{S_{t_{m-1}}}\frac{S_{t_{m-1}}}{S_{t_{m-2}}} \cdots \frac{S_{t_1}}{S_{t_{0}}} = \frac{S_{t_m}}{S_0}
+\end{aligned}
+$$
+
+, where $\frac{\partial S_{t_m}}{\partial S_0} = 0$  ($m>1$) and $\frac{\partial S_{t_1}}{\partial S_{t_0}} = \frac{S_{t_1}}{S_0}$.
+
+$$
+\begin{aligned}
+\frac{d S_{t_m}}{d \sigma} &= \frac{\partial S_{t_m}}{\partial S_{t_{m-1}}}\frac{d S_{t_{m-1}}}{d \sigma} + \frac{\partial S_{t_m}}{\partial \sigma} \\
+&= \frac{S_{t_m}}{S_{t_{m-1}}}\frac{d S_{t_{m-1}}}{d \sigma} + S_{t_m}(-\sigma \Delta t + \sqrt{\Delta t}Z_{t_m}) \\
+&= \frac{S_{t_m}}{S_{t_{m-1}}} \big( \frac{d S_{t_{m-1}}}{d \sigma} + S_{t_{m-1}}(-\sigma \Delta t + \sqrt{\Delta t}Z_{t_m}) \big ) \\
+&= \frac{S_{t_m}}{S_{t_{m-1}}} \big( \frac{d S_{t_{m-1}}}{d \sigma} + S_{t_{m-1}}(-\sigma \Delta t + dW_{t_m}) \big ) \\
+&=\frac{S_{t_m}}{S_{t_{m-1}}}\Big(S_{t_{m-1}}(-\sigma t_{m-1}+W_{t_{m-1}})+S_{t_{m-1}}(-\sigma\Delta t+dW_{t_m})\Big) \\
+& = S_{t_m}(-\sigma t_m+W_{t_m})
+\end{aligned}
+$$
+
+, where assuming $\frac{dS_{t_{0}}}{d\sigma}=S_{t_{0}}(-\sigma t_{0}+W_{t_{0}}) = 0$ ($m=1$), $dW_{t_m} = \sqrt{\Delta t}Z_{t_m}$, and $W_{t_m} = W_{t_{m-1}}+dW_{t_m} = \sum_{k \le m}\sqrt{\Delta t}Z_{t_k}$
+
+Then $\Delta$ and $\mathcal{V}$: 
+
+$$
+\begin{aligned}
+\Delta_i
+&= E[e^{-rT} \sum_{m=0}^{M} \frac{\partial f(S)}{\partial S_{i, t_m}}\frac{S_{i, t_m}}{S_{i,0}}] \\
+\mathcal{V}_i
+& = E[e^{-rT} \sum_{m=0}^{M} \frac{\partial f(S)}{\partial S_{i, t_m}}S_{i, t_m}(-\sigma_i t_m+W_{t_m})]
+\end{aligned} 
+$$
+
+, where $\frac{dS_{j,t_m}}{d\sigma_i}=\delta_{ij}S_{i, t_m}(-\sigma_i t_m+W_{t_m})$.
+
+## Crank-Nicolson PDE Solver
+
+Payoff $V(S_t,t)$ satisfying the Black-Scholes PDE: $\frac{\partial V}{\partial t} + \frac{1}{2}\sigma^2S^2\frac{\partial ^2 V}{\partial S^2} + \mu S \frac{\partial V}{\partial S} - rV = 0$, where $\mu = r-q$.
+Switching variable $\tau = T-t$, $V = V(S_{T-\tau}, T-\tau)$ and $\frac{\partial V}{\partial \tau} = \frac{1}{2}\sigma^2S^2\frac{\partial ^2 V}{\partial S^2} + \mu S \frac{\partial V}{\partial S} - rV = \mathcal{L}V$, where $\mathcal{L} = \frac{1}{2}\sigma^2S^2\frac{\partial ^2 }{\partial S^2} + \mu S \frac{\partial }{\partial S} - r$
+
+To discretize in $x = \text{ln}(S)$, then:
+$\mathcal{L}= \frac{1}{2}\sigma^2\frac{\partial ^2 }{\partial x^2} + (\mu-\frac{1}{2}\sigma^2) \frac{\partial }{\partial x} - r = \frac{1}{2}\sigma^2\frac{\partial ^2 }{\partial x^2} + \nu \frac{\partial }{\partial x} - r$, where $\nu = \mu-\frac{1}{2}\sigma^2$
+
+From $\tau_{n}$ to $\tau_{n+1}$ and $\Delta \tau = \tau_{n+1}-\tau_n$ where $\tau_0 = 0,\tau_1, \dots, \tau_N = T$:
+
+$$
+\begin{aligned}
+\frac{V^{n+1}-V^{n}}{\Delta \tau} = \frac{1}{2}(\mathcal{L}V^{n+1}+\mathcal{L}V^n) 
+\end{aligned}
+$$
+
+Given a grid $x_0, x_1, \cdots, x_M$ and $\Delta x = x_i - x_{i-1}$ for $i=1,2,\cdots M$
+
+$$
+\begin{aligned}
+\frac{\partial ^2 V_i}{\partial x^2} 
+&\approx \frac{V_{i+1}-2V_i+V_{i-1}}{(\Delta x)^2} \\
+\frac{\partial V_i}{\partial x}
+&\approx \frac{V_{i+1}-V_{i-1}}{2\Delta x} \\
+\mathcal{L}V_i
+&\approx \big (\frac{1}{2}\frac{\sigma^2}{(\Delta x)^2} - \frac{\nu}{2\Delta x} \big ) V_{i-1} + \big (-\frac{\sigma^2}{(\Delta x)^2}-r \big) V_i + \big (\frac{1}{2}\frac{\sigma^2}{(\Delta x)^2} + \frac{\nu}{2\Delta x} \big) V_{i+1} \\
+&=\alpha V_{i-1} + \beta V_i + \gamma V_{i+1}
+\end{aligned}
+$$
+
+, where $\alpha = \frac{1}{2}\frac{\sigma^2}{(\Delta x)^2} - \frac{\nu}{2\Delta x}$, $\beta = -\frac{\sigma^2}{(\Delta x)^2}-r$, and $\gamma = \frac{1}{2}\frac{\sigma^2}{(\Delta x)^2} + \frac{\nu}{2\Delta x}$.
+
+$$
+\frac{V_i^{n+1}-V_i^{n}}{\Delta \tau} = \frac{1}{2}(\alpha V_{i-1}^n + \beta V_i^n + \gamma V_{i+1}^n) + \frac{1}{2}(\alpha V_{i-1}^{n+1} + \beta V_{i}^{n+1} + \gamma V_{i+1}^{n+1})
+$$
+
+$$
+\begin{aligned}
+-\frac{\Delta \tau}{2}\alpha V_{i-1}^{n+1} + (1-\frac{\Delta \tau}{2}\beta)V_i^{n+1} - \frac{\Delta \tau}{2}\gamma V_{i+1}^{n+1} &= \frac{\Delta \tau}{2}\alpha V_{i-1}^{n} + (1+\frac{\Delta \tau}{2}\beta)V_i^{n} + \frac{\Delta \tau}{2}\gamma V_{i+1}^{n} \\
+a V_{i-1}^{n+1} + b V_i^{n+1} + c V_{i+1}^{n+1} &= d_i
+\end{aligned}
+$$
+
+, where $a=-\frac{\Delta \tau}{2}\alpha$, $b=1-\frac{\Delta \tau}{2}\beta$, $c=-\frac{\Delta \tau}{2}\gamma$, and $d_i = \frac{\Delta \tau}{2}\alpha V_{i-1}^{n} + (1+\frac{\Delta \tau}{2}\beta)V_i^{n} + \frac{\Delta \tau}{2}\gamma V_{i+1}^{n}$
+
+$$
+\begin{pmatrix}
+b & c & & & \\
+a & b & c & & \\
+& \ddots & \ddots & \ddots & \\
+& & a & b & c \\
+& & & a & b
+\end{pmatrix}
+\begin{pmatrix}V_1^{n+1} \\ V_2^{n+1} \\ \vdots \\ V_{M-2}^{n+1} \\ V_{M-1}^{n+1}\end{pmatrix} = \begin{pmatrix} d_1-aV_0^{n+1} \\ d_2  \\ \vdots \\ d_{M-2} \\ d_{M-1}-cV_M^{n+1} \end{pmatrix}
+$$
+
+, where $V_0^{n+1}$ and $V_M^{n+1}$ are boundaries evaluated at $x_0$ and $x_M$, respectively, at $\tau_{n+1}$
+### Thomas algorithm
+$V_i$ denotes $V_i^{n+1}$, the unknown at the new time level.
+
+Forward sweep: 
+Define $\tilde d_1 = d_1-aV_0$, $\tilde d_{M-1} = d_{M-1}-cV_M$ and $\tilde d_i = d_i$ for $1<i<M-1$
+
+$b_1^{\prime} = b, \, d_1^{\prime} = \tilde d_1$
+
+$b_i^{\prime} = b-\frac{a}{b_{i-1}^{\prime}}c, \, d_i^{\prime} = \tilde d_i-\frac{a}{b_{i-1}^{\prime}}d_{i-1}^{\prime}$ for $i=2,\dots, M-1$
+
+Backward sweep: 
+$V_{M-1} = \frac{d^{\prime}_{M-1}}{b_{M-1}^{\prime}}$,
+
+$V_{i} = \frac{d^{\prime}_{i}-cV_{i+1}}{b_{i}^{\prime}}$ for $i=M-2,\dots, 1$
+
+### Boundary conditions
+General case: payoffs $V_0^0$, and $V_M^0$ at $\tau=0$: $V_0^n=V_0^0e^{-r\tau_n}, V_M^n=V_M^0e^{-r\tau_n}$ for $n=1,\dots, N$
+For a European call option, $V=\text{max}(e^x-K, 0)$ at $\tau = 0$, and $V_0^n = 0, \, V_M^{n} = e^{x_M}e^{-q\tau_n}-Ke^{-r\tau_n}$
+For a European put option, $V=\text{max}(K-e^x, 0)$ at $\tau = 0$, and $V_0^n=Ke^{-r\tau_n}-e^{x_0}e^{-q\tau_n}, V_M^n=0$
+
+
+
