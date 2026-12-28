@@ -353,9 +353,9 @@ $b_i^{\prime} = b-\frac{a}{b_{i-1}^{\prime}}c, \quad d_i^{\prime} = \tilde d_i-\
 
 Backward sweep:
 
-$V_{M-1} = \frac{d^{\prime}_{M-1}}{b_{M-1}^{\prime}}$,
+$V_{M-1} = \frac{d_{M-1}^{\prime}}{b_{M-1}^{\prime}}$
 
-$V_{i} = \frac{d^{\prime}_{i}-cV_{i+1}}{b_{i}^{\prime}}$ for $i=M-2,\dots, 1$
+$V_{i} = \frac{d_{i}^{\prime}-cV_{i+1}}{b_{i}^{\prime}}$ for $i=M-2,\dots, 1$
 
 ### Boundary conditions
 General case: payoffs $V_0^0$, and $V_M^0$ at $\tau=0$: $V_0^n=V_0^0e^{-r\tau_n}, V_M^n=V_M^0e^{-r\tau_n}$ for $n=1,\dots, N$
