@@ -305,16 +305,16 @@ Given a grid $x_0, x_1, \cdots, x_M$ and $\Delta x = x_i - x_{i-1}$ for $i=1,2,\
 $$
 \begin{aligned}
 \frac{\partial ^2 V_i}{\partial x^2} 
-&\approx \frac{V_{i+1}-2V_i+V_{i-1}}{(\Delta x)^2} \\
+&\approx \frac{V_{i+1}-2V_i+V_{i-1}}{\Delta x^2} \\
 \frac{\partial V_i}{\partial x}
 &\approx \frac{V_{i+1}-V_{i-1}}{2\Delta x} \\
 \mathcal{L}V_i
-&\approx \big (\frac{1}{2}\frac{\sigma^2}{(\Delta x)^2} - \frac{\nu}{2\Delta x} \big ) V_{i-1} + \big (-\frac{\sigma^2}{(\Delta x)^2}-r \big) V_i + \big (\frac{1}{2}\frac{\sigma^2}{(\Delta x)^2} + \frac{\nu}{2\Delta x} \big) V_{i+1} \\
+&\approx \big (\frac{1}{2}\frac{\sigma^2}{\Delta x^2} - \frac{\nu}{2\Delta x} \big ) V_{i-1} + \big (-\frac{\sigma^2}{\Delta x^2}-r \big) V_i + \big (\frac{1}{2}\frac{\sigma^2}{\Delta x^2} + \frac{\nu}{2\Delta x} \big) V_{i+1} \\
 &=\alpha V_{i-1} + \beta V_i + \gamma V_{i+1}
 \end{aligned}
 $$
 
-, where $\alpha = \frac{1}{2}\frac{\sigma^2}{(\Delta x)^2} - \frac{\nu}{2\Delta x}$, $\beta = -\frac{\sigma^2}{(\Delta x)^2}-r$, and $\gamma = \frac{1}{2}\frac{\sigma^2}{(\Delta x)^2} + \frac{\nu}{2\Delta x}$.
+, where $\alpha = \frac{1}{2}\frac{\sigma^2}{\Delta x^2} - \frac{\nu}{2\Delta x}$, $\beta = -\frac{\sigma^2}{\Delta x^2}-r$, and $\gamma = \frac{1}{2}\frac{\sigma^2}{\Delta x^2} + \frac{\nu}{2\Delta x}$.
 
 $$
 \frac{V_i^{n+1}-V_i^{n}}{\Delta \tau} = \frac{1}{2}(\alpha V_{i-1}^n + \beta V_i^n + \gamma V_{i+1}^n) + \frac{1}{2}(\alpha V_{i-1}^{n+1} + \beta V_{i}^{n+1} + \gamma V_{i+1}^{n+1})
@@ -341,7 +341,7 @@ a & b & c & & \\
 $$
 
 , where $V_0^{n+1}$ and $V_M^{n+1}$ are boundaries evaluated at $x_0$ and $x_M$, respectively, at $\tau_{n+1}$
-### Thomas algorithm
+### Thomas scheme
 $V_i$ denotes $V_i^{n+1}$, the unknown at the new time level.
 
 Forward sweep: 
@@ -363,6 +363,148 @@ General case: payoffs $V_0^0$, and $V_M^0$ at $\tau=0$: $V_0^n=V_0^0e^{-r\tau_n}
 For a European call option, $V=\text{max}(e^x-K, 0)$ at $\tau = 0$, and $V_0^n = 0, \quad V_M^{n} = e^{x_M}e^{-q\tau_n}-Ke^{-r\tau_n}$
 
 For a European put option, $V=\text{max}(K-e^x, 0)$ at $\tau = 0$, and $V_0^n=Ke^{-r\tau_n}-e^{x_0}e^{-q\tau_n}, V_M^n=0$
+### Finding the value
+Interpolate the $V^N$ ($\tau=T$) at initial spot $x(t=0)$ or $S(t=0)$, or find the $V^N$ at the grid spot equal to the initial spot
 
+## Alternating Direction Implicit (ADI) 
+### Two-asset PDE
 
+$$
+\begin{aligned}
+\frac{\partial V}{\partial \tau}
+&= \underbrace{\rho\sigma_1 \sigma_2  \frac{\partial^2 V}{\partial x_1 \partial x_2}}_{A_0 \text{(Mixed)}} \\
+&+
+\underbrace{\frac{1}{2} \sigma_1^2 \frac{\partial^2 V}{\partial x_1^2} + (r-q_1-\frac{\sigma_1^2}{2}) \frac{\partial V}{\partial x_1} - \frac{1}{2} r V}_{A_1 (\text{Asset 1})} \\
+&+ \underbrace{\frac{1}{2} \sigma_2^2 \frac{\partial^2 V}{\partial x_2^2} + (r-q_2-\frac{\sigma_2^2}{2}) \frac{\partial V}{\partial x_2} - \frac{1}{2} r V}_{A_2 (\text{Asset 2})} \\
+&= AV
+\end{aligned}
+$$
+
+, where $A_{0,1,2}$ and $A=A_0+A_1+A_2$ are operators
+
+$$
+A_0V_{i,j}\approx\rho\sigma_1\sigma_2 \frac{V_{i+1,j+1}-V_{i+1,j-1}-V_{i-1,j+1}+V_{i-1,j-1}}{4 \Delta x_1\Delta x_2}
+$$
+
+### Douglas-Rachford step
+Assume $V_n$ is known:
+
+$$
+\begin{aligned}
+\frac{V_{n+1}-V_n}{\Delta \tau} 
+&= AV_{n} \\
+V_{n+1}-V_n
+&= \Delta \tau AV_n
+\end{aligned}
+$$
+
+$\theta$-scheme (a generalization):
+
+$$
+\begin{aligned}
+\frac{V_{n+1}-V_n}{\Delta \tau} 
+&= \theta AV_{n+1} + (1-\theta) AV_n \\
+(I-\theta \Delta \tau A)(V_{n+1}-V_n) 
+&= \Delta \tau A V_n \\
+\Big(I-\theta \Delta \tau (A_0+A_1+A_2) \Big)(V_{n+1}-V_n)
+&= \Delta \tau A V_n
+\end{aligned}
+$$
+
+Since $A_0$ cannot be factored into tridiagonal matrices, drop $\theta \Delta \tau A_{0}$ from the left-hand side.
+
+$$
+\begin{aligned}
+(I-\theta \Delta \tau A_1)(I-\theta \Delta \tau A_2) 
+&= I - \theta \Delta \tau A_1 - \theta \Delta \tau A_2 + \mathcal{O}(\Delta \tau^2) \\
+&\approx I - \theta \Delta \tau (A_1+A_2)
+\end{aligned}
+$$
+
+$$
+(I-\theta \Delta \tau A_1)(I-\theta \Delta \tau A_2) (V_{n+1}-V_n) = \Delta \tau A V_n
+$$
+
+1. Explicit $A$: $Y_0 = V_n + \Delta \tau A V_n$
+
+$$
+(I-\theta \Delta \tau A_1)(I-\theta \Delta \tau A_2) (V_{n+1}-V_n) = Y_0 - V_n
+$$
+
+2. Implicit $A_1$: $Y_1 - V_n = (I-\theta \Delta \tau A_2)(V_{n+1}-V_n)$
+
+$$
+\begin{aligned}
+(I-\theta \Delta \tau A_1)(Y_1 - V_n) 
+&= Y_0 - V_n \\
+(I-\theta \Delta \tau A_1) Y_1
+&= Y_0 - \theta \Delta \tau A_1 V_n
+\end{aligned}
+$$
+
+3. Implicit $A_2$: $Y_2 = V_{n+1}$
+
+$$
+\begin{aligned} 
+(I-\theta \Delta \tau A_2)(Y_2-V_n) 
+&= Y_1 - V_n \\ 
+(I-\theta \Delta \tau A_2) Y_2
+&= Y_1 - \theta \Delta \tau A_2 V_n
+\end{aligned}
+$$
+
+$(I-\theta \Delta \tau A_1)$ and $(I-\theta \Delta \tau A_2)$ are tridiagonal matrices and can be solved using Thomas scheme
+
+### Hundsdorfer-Verwer (HV) scheme
+Given $Y_0 - V_n = \Delta \tau A V_n$, and replacing $V_{n+1}$ on the LHS with $\tilde Y_0$ and $V_{n+1}$ on the RHS with $Y_2$:
+
+$$
+\begin{aligned}
+V_{n+1}-V_n 
+&= \frac{1}{2}\Delta \tau A V_n + \frac{1}{2}\Delta \tau A V_{n+1} \\
+ &= (Y_0-V_n) + \frac{1}{2} \Delta \tau A(V_{n+1}-V_n)\\
+ \tilde Y_0 
+ &= Y_0 + \frac{1}{2}\Delta \tau A (Y_2 - V_n)
+\end{aligned}
+$$
+
+Run two implicit Douglas-Rachford sweeps to stabilize $\tilde Y_0$ when $\Delta \tau$ is large and use $Y_2$ as the baseline state on the RHS, then $\tilde Y_2 = V_{n+1}$ can be solved as:
+
+$$
+\begin{aligned}
+(I-\theta \Delta \tau A_1) \tilde Y_1  
+&= \tilde Y_0 - \theta \Delta \tau A_1 Y_2 \\
+(I-\theta \Delta \tau A_2) \tilde Y_2  
+&= \tilde Y_1 - \theta \Delta \tau A_2 Y_2
+\end{aligned}
+$$
+
+From $(I-\theta\Delta\tau A_1)(I-\theta\Delta\tau A_2)(V_{n+1}-Y_2)=\tilde Y_0-Y_2=\mathcal O(\Delta\tau^2)$ we get $V_{n+1}-Y_2=\mathcal O(\Delta\tau^2)$, so $V_{n+1}-\tilde Y_0=\theta\Delta\tau(A_1+A_2)(V_{n+1}-Y_2)+\dots=\mathcal O(\Delta\tau^3)$. Hence $V_{n+1}=\tilde Y_0+\mathcal O(\Delta\tau^3)=V_n+\Delta\tau AV_n+\tfrac12\Delta\tau^2A^2V_n+\mathcal O(\Delta\tau^3)$, which matches the Taylor expansion of the exact solution to second order. The local error is $\mathcal O(\Delta\tau^3)$ and the global error is $\mathcal O(\Delta\tau^2)$, for any $\theta$.
+
+### Craig–Sneyd (CS) scheme
+
+$$
+\begin{aligned}
+\tilde Y_0 
+ &= Y_0 + \frac{1}{2}\Delta \tau A_0 (Y_2 - V_n) \\
+(I-\theta \Delta \tau A_1) \tilde Y_1  
+&= \tilde Y_0 - \theta \Delta \tau A_1 V_n \\
+(I-\theta \Delta \tau A_2) \tilde Y_2  
+&= \tilde Y_1 - \theta \Delta \tau A_2 V_n
+\end{aligned}
+$$
+
+Only when \(\theta = \frac{1}{2}\), error is at $\mathcal{O}(\Delta \tau^2)$
+### Heston model
+It can also be applied to solve Heston PDE.
+
+$$
+\begin{aligned}
+\frac{\partial V}{\partial \tau}
+&= \underbrace{\rho \xi v S\frac{\partial^2 V}{\partial S \partial v}}_{A_0 \text{(Mixed)}} \\
+&+
+\underbrace{\frac{1}{2} v S^2 \frac{\partial^2 V}{\partial S^2} + (r-q) S \frac{\partial V}{\partial S} - \frac{1}{2} r V}_{A_1 \text{ (Spot } S\text{)}} \\
+&+ \underbrace{\frac{1}{2} \xi^2 v \frac{\partial^2 V}{\partial v^2} + \kappa(\theta-v) \frac{\partial V}{\partial v} - \frac{1}{2} r V}_{A_2 \text{ (Variance } v\text{)}}
+\end{aligned}
+$$
 
