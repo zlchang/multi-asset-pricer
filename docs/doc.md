@@ -28,6 +28,83 @@ $W_m = W_l + \alpha (W_r - W_l) + \beta Z_i$
 $\alpha = \frac{t_m - t_l}{t_r - t_l}$
 
 $\beta = \sqrt{\frac{(t_m-t_l)\times(t_r-t_m)}{t_r-t_l}}$
+## Risk neutral measure
+Given real world probability measure, $\mathcal{P}$ and money account $dB_t = rB_tdt$ ($B_t = e^{rt}$, $B_0 = 1$), a risk-neutral measure $\mathcal Q$ is a measure equivalent to $\mathcal P$ under which the discounted prices $X_t/B_t$ of the basic traded assets (dividends reinvested) are martingales.
+
+By the Fundamental Theorem of Asset Pricing, such a $\mathcal Q$ exists if and only if the market admits no arbitrage, and it is unique if and only if the market is complete. Girsanov's theorem below constructs it for Black-Scholes.
+
+Girsanov’s theorem: reweighting of every possible path using a positive martingale $\Lambda_t$ ($E^{\mathcal P}[\Lambda_T]=\Lambda_0 = 1$), defines an equivalent measure $\mathcal Q$ under which $W^{\mathcal Q}_t=W^{\mathcal P}_t+\int_0^t\lambda_s\,ds$ is a Brownian motion. It changes the drift of the stock price but leaves its volatility unchanged, because quadratic variation is the same under equivalent measures.
+
+$\Lambda_T=\frac{d\mathcal Q}{d\mathcal P}$ is the Radon-Nikodym derivative. $\Lambda_t$ must be a true martingale ($E^{\mathcal P}[\Lambda_T]=1$); a sufficient condition is $E^{\mathcal P}\big[e^{\frac12\int_0^T\lambda_s^2ds}\big]<\infty$ (Novikov's condition).
+
+For example, $f^\mathcal{P} (w) = \frac{1}{\sqrt{2\pi t}}e^{-\frac{w^2}{2t}}$, $\Lambda_t = e^{-\lambda w - \frac{1}{2}\lambda^2 t}$, and $f^{\mathcal{Q}}(w) = \Lambda_t f^{\mathcal{P}}(w) = \frac{1}{\sqrt{2\pi t}}e^{-\frac{(w+\lambda t)^2}{2t}}$. This is equivalent to $w^{\mathcal{Q}} = w^{\mathcal{P}} + \lambda t$.
+
+In continuous time, $\lambda_t$, $\Lambda_t = \frac{d \mathcal{Q}}{d\mathcal{P}} \vert_{\mathcal{F}_t} = e^{-\int_0^t \lambda_sdW_s^{\mathcal{P}} - \frac{1}{2}\int_0^t \lambda_s^2ds}$ and $d\Lambda_t = - \lambda_t \Lambda_t dW^{\mathcal{P}}_t$.
+
+$$
+\begin{aligned}
+\underset{A \in \mathcal{F}_T}{\mathcal{Q}(A)} 
+& = E^{\mathcal{Q}}[1_A] = E^{\mathcal{P}}[1_A \Lambda_T]\\
+E^{\mathcal{Q}}[X] 
+&= E^{\mathcal{P}}[X\Lambda_T]
+\end{aligned}
+$$
+
+If $W^{\mathcal{P}}_t$ is a Brownian motion under $\mathcal{P}$, then  $W^{\mathcal{Q}}_t= W^{\mathcal{P}}_t + \int_0^t \lambda _s ds$ ($dW^{\mathcal{Q}}_t = \lambda_tdt + dW^{\mathcal{P}}_t$) is a Brownian motion under $\mathcal{Q}$. 
+
+$W^{\mathcal{Q}}_0 = 0$, $\text{Var}(W^{\mathcal{Q}}_t) = \text{Var}(W^{\mathcal{P}}_t) = t$, and $W^{\mathcal{Q}}$ is martingale under $\mathcal{Q}$ ($\Lambda_tW^{\mathcal{Q}}_t$ is martingale under $\mathcal{P}$ since $d(\Lambda_tW^{\mathcal{Q}}_t) = \Lambda_t(1-W^{\mathcal{Q}}_t\lambda_t)dW^{\mathcal{P}}_t$, then $E^{\mathcal{Q}}[W^{\mathcal{Q}}_t \vert \mathcal{F}_s] = \frac{E^{\mathcal{P}}[\Lambda_tW^{\mathcal{Q}}_t | \mathcal{F}_s]}{\Lambda_s} = W^{\mathcal{Q}}_s$)
+
+Under $\mathcal{P}$: $dS_t = \mu S_tdt + \sigma S_t dW^{\mathcal{P}}_t$
+Under $\mathcal{Q}$: $M_t = \frac{S_t}{B_t}$ is a martingale. Here assuming $q=0$, otherwise $M_t = \frac{e^{qt}S_t}{B_t}$
+
+Under $\mathcal{P}$:
+
+$$
+\begin{aligned}
+dM_t 
+&= d(\frac{S_t}{B_t}) \\
+&= \frac{dS_t}{B_t} - \frac{S_t}{B_t^2}dB_t \\
+& = M_t \Big ((\mu - r )dt + \sigma dW^{\mathcal{P}}_t \Big )\\
+d\Lambda_t 
+&= -\lambda \Lambda_tdW^{\mathcal{P}}_t \\
+d(\Lambda_tM_t)
+&= M_td\Lambda_t + \Lambda_t dM_t + d\Lambda_t \cdot dM_t\\
+&= \Lambda_tM_t\Big ((\mu-r-\sigma \lambda)dt + (\sigma-\lambda) dW^{\mathcal{P}}_t \Big )
+\end{aligned}
+$$
+
+Setting $dt$ term to 0, we have $\lambda = \frac{\mu-r}{\sigma}$, and $dW^{\mathcal{Q}}_t = \frac{\mu-r}{\sigma}dt + dW^{\mathcal{P}}_t$.
+
+$$
+\begin{aligned}
+dS_t 
+&= \mu S_t dt + \sigma S_t (dW^{\mathcal{Q}}_t - \frac{\mu-r}{\sigma}dt) \\
+&= rS_tdt + \sigma S_t dW^{\mathcal{Q}}_t \\
+dM_t 
+&= \sigma M_t dW^{\mathcal{Q}}_t
+\end{aligned}
+$$
+
+### Stock numéraire $\mathcal{Q}^S$
+
+Under $\mathcal{Q}$: $\Lambda_t^S = \frac{d\mathcal{Q}^S}{d\mathcal{Q}} = \frac{S_t}{E^{\mathcal{Q}}[S_t]}$, $E^{\mathcal{Q}}[S_t] = S_0B_t$. Then $\Lambda_t^S = \frac{S_t}{S_0B_t} = \frac{1}{S_0}M_t$ and $d\Lambda_t^S = \sigma \Lambda_t^S dW^{\mathcal{Q}}_t = -\lambda \Lambda_t^S dW^{\mathcal{Q}}_t$, where $\lambda = -\sigma$. Finally, $dW^{\mathcal{Q}^S}_t = -\sigma dt + dW^{\mathcal{Q}}_t$. 
+
+$$
+dS_t = (r + \sigma^2) S_t dt+\sigma S_t dW^{\mathcal{Q}^S}_t
+$$
+
+$\frac{B_t}{S_t}$ is a martingale under $\mathcal{Q}^S$, because $E^{\mathcal{Q}^S}[\frac{B_t}{S_t} \vert \mathcal{F}_s ] = \frac{E^{\mathcal{Q}}[\frac{B_t}{S_t}\Lambda_t^S \vert \mathcal{F}_s]}{\Lambda_s^S} = \frac{1/S_0}{\Lambda_s^S} = \frac{B_s}{S_s} $
+
+**$\frac{\text{any asset (dividends reinvested)}}{\text{numéraire}}$ is a martingale under the measure whose numéraire is used.**
+
+$$
+\begin{aligned}
+\frac{d\mathcal Q^N}{d\mathcal Q}\Big \vert_{\mathcal F_t}
+&=\Lambda^N_t=\frac{N_t/B_t}{N_0/B_0} \\
+E^{\mathcal Q^N}\Big[\frac{X_t}{N_t}\Big \vert \mathcal F_s\Big]
+&=\frac{E^{\mathcal Q}\big[\frac{X_t}{N_t}\Lambda^N_t \mid \mathcal F_s\big]}{\Lambda^N_s} = \frac{X_s}{N_s}
+\end{aligned}
+$$
 
 ## Heston model
 
@@ -96,6 +173,69 @@ $$
 v = \begin{cases} 0, & \text{if } u \le p \\
 \frac{1}{\beta}\text{ln}(\frac{1-p}{1-u}), & \text{if } u \gt p \end{cases}
 $$
+## Heston characteristic function
+$f(X,v,t) = E[e^{iu\text{ln}(S_T)} \vert S_t, v_t] = E[e^{iuX_T} \vert X_t, v_t]$, under risk-neutral, $f$ is a martingale. $\tau = T - t$, then $f(X, v, \tau)$ satisfying PDE:
+
+$$
+\begin{aligned}
+\frac{\partial f}{\partial \tau} 
+&= (r-q-\frac{1}{2}v)\frac{\partial f}{\partial X} + \kappa(\theta - v)\frac{\partial f}{\partial v} \\
+&+ \frac{1}{2}v \frac{\partial ^2 f}{\partial X^2} + \rho \xi v \frac{\partial^2 f}{\partial X \partial v} + \frac{1}{2}\xi ^ 2 v\frac{\partial ^ f}{\partial v^2}
+\end{aligned}
+$$
+
+Boundary condition: $f(X, v, \tau=0) = e^{iuX}$
+
+Guess an exponential-affine ansatz: $f(X, v, \tau) = e^{C(\tau, u) + D(\tau, u) + iuX}$. Applying the boundary condition, it gives us: $C(0, u) = 0$ and $D(0, u) = 0$.
+
+$$
+\begin{aligned}
+\frac{\partial f}{\partial \tau} 
+&= (\frac{\partial C}{\partial \tau} + v\frac{\partial C}{\partial \tau})f \\
+\frac{\partial f}{\partial X}
+&= iuf \quad \frac{\partial^ f}{\partial X^2} = -u^2f \\
+\frac{\partial f}{\partial v}
+&= Df \quad \frac{\partial^ f}{\partial v^2} = D^2f \quad \frac{\partial ^ 2 f}{\partial X \partial v} 
+&= iuDf
+\end{aligned}
+$$
+
+$$
+\begin{aligned}
+\frac{\partial D}{\partial \tau} 
+&= \frac{1}{2}\xi^2 D^2 - \underbrace{(\kappa - i\rho \xi u)}_{\beta} D +\underbrace{(-\frac{1}{2})(u^2+iu)}_{\alpha} \\
+\frac{\partial C}{\partial \tau}
+&= i(r-q)u+\kappa \theta D
+\end{aligned}
+$$
+
+Solve for $D$: $\frac{\partial D}{\partial \tau} = \frac{1}{2}\xi^2D^2 - \beta D + \alpha$
+
+$$
+\begin{aligned}
+\frac{1}{2}\xi^2 r^2 - \beta r + \alpha = 0 \\
+r_{\pm} = \frac{\beta \pm d}{\xi^2}, \quad d = \sqrt{\beta^2-2\xi^2\alpha} \\
+\frac{1}{d} \Big ( \text{ln}(\frac{D-r_+}{D-r_-}) - \text{ln}(\frac{r_+}{r_-}) \Big )= \tau \\ 
+\frac{D-r_+}{{D-r_-}} 
+= \frac{r_+}{r_-}e^{d\tau}, \quad \frac{r_+}{r_-} = \frac{1}{ge^{-d\tau}}
+\end{aligned}
+$$
+
+$$
+\begin{aligned}
+D(\tau, u)
+&= r_{-}\frac{1-e^{-d \tau}}{1 - ge^{-d\tau}} \\
+C(\tau, u)
+&= i(r-q)u\tau + \int_0^{\tau} k\theta D(a, u)da
+\\
+&= i(r-q)u\tau + \kappa \theta r_{-}\Big ( \tau - \frac{g-1}{gd}\text{ln}(\frac{1-ge^{-d\tau}}{1-g}) \Big ) \\
+&= i(r-q)u\tau + \frac{\kappa \theta}{\xi ^2}\Big ( (\beta-d)\tau - 2\text{ln}(\frac{1-ge^{-d\tau}}{1-g}) \Big )
+\end{aligned}
+$$
+
+### Gil-Pelaez theorem
+
+$\phi(u) = E[e^{iuX_T} \vert X_0, v_0] = f(X_0, v_0, \tau=T)$
 
 ## Dupire local volatility
 
