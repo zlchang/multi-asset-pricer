@@ -52,34 +52,35 @@ $$
 
 If $W^{\mathcal{P}}_t$ is a Brownian motion under $\mathcal{P}$, then  $W^{\mathcal{Q}}_t= W^{\mathcal{P}}_t + \int_0^t \lambda _s ds$ ($dW^{\mathcal{Q}}_t = \lambda_tdt + dW^{\mathcal{P}}_t$) is a Brownian motion under $\mathcal{Q}$. 
 
-$W^{\mathcal{Q}}_0 = 0$, $\text{Var}(W^{\mathcal{Q}}_t) = \text{Var}(W^{\mathcal{P}}_t) = t$, and $W^{\mathcal{Q}}$ is martingale under $\mathcal{Q}$ ($\Lambda_tW^{\mathcal{Q}}_t$ is martingale under $\mathcal{P}$ since $d(\Lambda_tW^{\mathcal{Q}}_t) = \Lambda_t(1-W^{\mathcal{Q}}_t\lambda_t)dW^{\mathcal{P}}_t$, then $E^{\mathcal{Q}}[W^{\mathcal{Q}}_t \vert \mathcal{F}_s] = \frac{E^{\mathcal{P}}[\Lambda_tW^{\mathcal{Q}}_t | \mathcal{F}_s]}{\Lambda_s} = W^{\mathcal{Q}}_s$)
+$W^{\mathcal{Q}}_0 = 0$, $\langle W^{\mathcal{Q}}_t \rangle = \langle W^{\mathcal{P}}_t \rangle = t$, and $W^{\mathcal{Q}}$ is martingale under $\mathcal{Q}$ ($\Lambda_tW^{\mathcal{Q}}_t$ is martingale under $\mathcal{P}$ since $d(\Lambda_tW^{\mathcal{Q}}_t) = \Lambda_t(1-W^{\mathcal{Q}}_t\lambda_t)dW^{\mathcal{P}}_t$, then $E^{\mathcal{Q}}[W^{\mathcal{Q}}_t \vert \mathcal{F}_s] = \frac{E^{\mathcal{P}}[\Lambda_tW^{\mathcal{Q}}_t | \mathcal{F}_s]}{\Lambda_s} = W^{\mathcal{Q}}_s$)
 
 Under $\mathcal{P}$: $dS_t = \mu S_tdt + \sigma S_t dW^{\mathcal{P}}_t$
-Under $\mathcal{Q}$: $M_t = \frac{S_t}{B_t}$ is a martingale. Here assuming $q=0$, otherwise $M_t = \frac{e^{qt}S_t}{B_t}$
+
+Under $\mathcal{Q}$: $M_t = \frac{e^{qt}S_t}{B_t}$ is a martingale.
 
 Under $\mathcal{P}$:
 
 $$
 \begin{aligned}
 dM_t 
-&= d(\frac{S_t}{B_t}) \\
-&= \frac{dS_t}{B_t} - \frac{S_t}{B_t^2}dB_t \\
-& = M_t \Big ((\mu - r )dt + \sigma dW^{\mathcal{P}}_t \Big )\\
+&= d(\frac{e^{qt}S_t}{B_t}) \\
+&= e^{qt}\frac{dS_t}{B_t} - \frac{e^{qt}S_t}{B_t^2}dB_t +q \frac{e^{qt}S_t}{B_t} dt\\
+& = M_t \Big ((\mu - r + q )dt + \sigma dW^{\mathcal{P}}_t \Big )\\
 d\Lambda_t 
 &= -\lambda \Lambda_tdW^{\mathcal{P}}_t \\
 d(\Lambda_tM_t)
 &= M_td\Lambda_t + \Lambda_t dM_t + d\Lambda_t \cdot dM_t\\
-&= \Lambda_tM_t\Big ((\mu-r-\sigma \lambda)dt + (\sigma-\lambda) dW^{\mathcal{P}}_t \Big )
+&= \Lambda_tM_t\Big ((\mu-r+q-\sigma \lambda)dt + (\sigma-\lambda) dW^{\mathcal{P}}_t \Big )
 \end{aligned}
 $$
 
-Setting $dt$ term to 0, we have $\lambda = \frac{\mu-r}{\sigma}$, and $dW^{\mathcal{Q}}_t = \frac{\mu-r}{\sigma}dt + dW^{\mathcal{P}}_t$.
+Setting $dt$ term to 0, we have $\lambda = \frac{\mu-r+q}{\sigma}$, and $dW^{\mathcal{Q}}_t = \frac{\mu-r+q}{\sigma}dt + dW^{\mathcal{P}}_t$.
 
 $$
 \begin{aligned}
 dS_t 
-&= \mu S_t dt + \sigma S_t (dW^{\mathcal{Q}}_t - \frac{\mu-r}{\sigma}dt) \\
-&= rS_tdt + \sigma S_t dW^{\mathcal{Q}}_t \\
+&= \mu S_t dt + \sigma S_t (dW^{\mathcal{Q}}_t - \frac{\mu-r+q}{\sigma}dt) \\
+&= (r-q)S_tdt + \sigma S_t dW^{\mathcal{Q}}_t \\
 dM_t 
 &= \sigma M_t dW^{\mathcal{Q}}_t
 \end{aligned}
@@ -87,13 +88,15 @@ $$
 
 ### Stock numéraire $\mathcal{Q}^S$
 
-Under $\mathcal{Q}$: $\Lambda_t^S = \frac{d\mathcal{Q}^S}{d\mathcal{Q}} = \frac{S_t}{E^{\mathcal{Q}}[S_t]}$, $E^{\mathcal{Q}}[S_t] = S_0B_t$. Then $\Lambda_t^S = \frac{S_t}{S_0B_t} = \frac{1}{S_0}M_t$ and $d\Lambda_t^S = \sigma \Lambda_t^S dW^{\mathcal{Q}}_t = -\lambda \Lambda_t^S dW^{\mathcal{Q}}_t$, where $\lambda = -\sigma$. Finally, $dW^{\mathcal{Q}^S}_t = -\sigma dt + dW^{\mathcal{Q}}_t$. 
+Under $\mathcal{Q}$, $M_t = \frac{e^{qt}S_t}{B_t}$ is a martingale. We can choose the numéraire as $e^{qt}S_T$
+
+$\Lambda_t^S = \frac{d\mathcal{Q}^S}{d\mathcal{Q}} = \frac{S_t}{E^{\mathcal{Q}}[S_t]}$, $E^{\mathcal{Q}}[S_t] = B_tS_0e^{-qt}$. Then $\Lambda_t^S = \frac{e^{qt}S_t}{B_tS_0} = \frac{1}{S_0}M_t$ and $d\Lambda_t^S = \sigma \Lambda_t^S dW^{\mathcal{Q}}_t = -\lambda \Lambda_t^S dW^{\mathcal{Q}}_t$, where $\lambda = -\sigma$. Finally, $dW^{\mathcal{Q}^S}_t = -\sigma dt + dW^{\mathcal{Q}}_t$. 
 
 $$
-dS_t = (r + \sigma^2) S_t dt+\sigma S_t dW^{\mathcal{Q}^S}_t
+dS_t = (r - q + \sigma^2) S_t dt+\sigma S_t dW^{\mathcal{Q}^S}_t
 $$
 
-$\frac{B_t}{S_t}$ is a martingale under $\mathcal{Q}^S$, because $E^{\mathcal{Q}^S}[\frac{B_t}{S_t} \vert \mathcal{F}_s ] = \frac{E^{\mathcal{Q}}[\frac{B_t}{S_t}\Lambda_t^S \vert \mathcal{F}_s]}{\Lambda_s^S} = \frac{1/S_0}{\Lambda_s^S} = \frac{B_s}{S_s} $
+$\frac{B_t}{e^{qt}S_t}$ is a martingale under $\mathcal{Q}^S$, because $E^{\mathcal{Q}^S}[\frac{B_t}{e^{qt}S_t} \vert \mathcal{F}_s ] = \frac{E^{\mathcal{Q}}[\frac{B_t}{e^{qt}S_t}\Lambda_t^S \vert \mathcal{F}_s]}{\Lambda_s^S} = \frac{1/S_0}{\Lambda_s^S} = \frac{B_s}{e^{qs}S_s}$. 
 
 **$\frac{\text{any asset (dividends reinvested)}}{\text{numéraire}}$ is a martingale under the measure whose numéraire is used.**
 
@@ -102,11 +105,13 @@ $$
 \frac{d\mathcal Q^N}{d\mathcal Q}\Big \vert_{\mathcal F_t}
 &=\Lambda^N_t=\frac{N_t/B_t}{N_0/B_0} \\
 E^{\mathcal Q^N}\Big[\frac{X_t}{N_t}\Big \vert \mathcal F_s\Big]
-&=\frac{E^{\mathcal Q}\big[\frac{X_t}{N_t}\Lambda^N_t \mid \mathcal F_s\big]}{\Lambda^N_s} = \frac{X_s}{N_s}
+&=\frac{E^{\mathcal Q}\big[\frac{X_t}{N_t}\Lambda^N_t \mid \mathcal F_s\big]}{\Lambda^N_s} \\
+&=\frac{\frac{B_0}{N_0}E^{\mathcal Q}\big[\frac{X_t}{B_t}\mid\mathcal F_s\big]}{\Lambda^N_s}=\frac{\frac{B_0}{N_0}\frac{X_s}{B_s}}{\frac{N_s/B_s}{N_0/B_0}}=\frac{X_s}{N_s}
 \end{aligned}
 $$
 
 ## Heston model
+Heston is incomplete, the following derived under the risk-neutral measure $\mathcal{Q}$
 
 $$
 \begin{aligned}
@@ -131,7 +136,7 @@ $dW_t^S = \rho dW_t^v + \sqrt{1-\rho^2}dW_t^{\perp}$, with $W^{\perp}$ independe
   - $\rho$: correlation between $S_t$ and $v_t$ (skew)
 * Feller condition: $2\kappa\theta \ge \xi^2$
 * Implementation: two independent normal vectors ($Z_v$, $\epsilon_S$) and $Z_S = L\epsilon_S$ (L is the Cholesky decomposition of the correlation matrix among assets):
-   $X = \text{log}(S)$
+   $X = \text{ln}(S)$
   
    $dX = (r-q-\frac{1}{2}v)dt + \sqrt{v}dW^S$
   
@@ -180,23 +185,22 @@ $$
 \begin{aligned}
 \frac{\partial f}{\partial \tau} 
 &= (r-q-\frac{1}{2}v)\frac{\partial f}{\partial X} + \kappa(\theta - v)\frac{\partial f}{\partial v} \\
-&+ \frac{1}{2}v \frac{\partial ^2 f}{\partial X^2} + \rho \xi v \frac{\partial^2 f}{\partial X \partial v} + \frac{1}{2}\xi ^ 2 v\frac{\partial ^ f}{\partial v^2}
+&+ \frac{1}{2}v \frac{\partial ^2 f}{\partial X^2} + \rho \xi v \frac{\partial^2 f}{\partial X \partial v} + \frac{1}{2}\xi ^ 2 v\frac{\partial ^2 f}{\partial v^2}
 \end{aligned}
 $$
 
-Boundary condition: $f(X, v, \tau=0) = e^{iuX}$
+Initial condition: $f(X, v, \tau=0) = e^{iuX}$
 
-Guess an exponential-affine ansatz: $f(X, v, \tau) = e^{C(\tau, u) + D(\tau, u) + iuX}$. Applying the boundary condition, it gives us: $C(0, u) = 0$ and $D(0, u) = 0$.
+Guess an exponential-affine ansatz: $f(X, v, \tau) = e^{C(\tau, u) + D(\tau, u)v + iuX}$. Applying the initial condition, it gives us: $C(0, u) = 0$ and $D(0, u) = 0$.
 
 $$
 \begin{aligned}
 \frac{\partial f}{\partial \tau} 
-&= (\frac{\partial C}{\partial \tau} + v\frac{\partial C}{\partial \tau})f \\
+&= (\frac{\partial C}{\partial \tau} + v\frac{\partial D}{\partial \tau})f \\
 \frac{\partial f}{\partial X}
-&= iuf \quad \frac{\partial^ f}{\partial X^2} = -u^2f \\
+&= iuf \quad \frac{\partial ^2 f}{\partial X^2} = -u^2f \\
 \frac{\partial f}{\partial v}
-&= Df \quad \frac{\partial^ f}{\partial v^2} = D^2f \quad \frac{\partial ^ 2 f}{\partial X \partial v} 
-&= iuDf
+&= Df \quad \frac{\partial ^2 f}{\partial v^2} = D^2f \quad \frac{\partial ^ 2 f}{\partial X \partial v} = iuDf
 \end{aligned}
 $$
 
@@ -213,29 +217,99 @@ Solve for $D$: $\frac{\partial D}{\partial \tau} = \frac{1}{2}\xi^2D^2 - \beta D
 
 $$
 \begin{aligned}
-\frac{1}{2}\xi^2 r^2 - \beta r + \alpha = 0 \\
-r_{\pm} = \frac{\beta \pm d}{\xi^2}, \quad d = \sqrt{\beta^2-2\xi^2\alpha} \\
-\frac{1}{d} \Big ( \text{ln}(\frac{D-r_+}{D-r_-}) - \text{ln}(\frac{r_+}{r_-}) \Big )= \tau \\ 
-\frac{D-r_+}{{D-r_-}} 
-= \frac{r_+}{r_-}e^{d\tau}, \quad \frac{r_+}{r_-} = \frac{1}{ge^{-d\tau}}
+\frac{1}{2}\xi^2 x^2 - \beta x + \alpha = 0 \\
+x_{\pm} = \frac{\beta \pm d}{\xi^2}, \quad d = \sqrt{\beta^2-2\xi^2\alpha} \\
+\frac{1}{d} \Big ( \text{ln}(\frac{D-x_+}{D-x_-}) - \text{ln}(\frac{x_+}{x_-}) \Big )= \tau \\ 
+\frac{D-x_+}{{D-x_-}} 
+= \frac{x_+}{x_-}e^{d\tau}, \quad \frac{1}{g} = \frac{x_+}{x_-}
 \end{aligned}
 $$
 
 $$
 \begin{aligned}
 D(\tau, u)
-&= r_{-}\frac{1-e^{-d \tau}}{1 - ge^{-d\tau}} \\
+&= x_{-}\frac{1-e^{-d \tau}}{1 - ge^{-d\tau}} \\
 C(\tau, u)
-&= i(r-q)u\tau + \int_0^{\tau} k\theta D(a, u)da
+&= i(r-q)u\tau + \int_0^{\tau} \kappa\theta D(\tilde \tau, u)d\tilde \tau
 \\
-&= i(r-q)u\tau + \kappa \theta r_{-}\Big ( \tau - \frac{g-1}{gd}\text{ln}(\frac{1-ge^{-d\tau}}{1-g}) \Big ) \\
+&= i(r-q)u\tau + \kappa \theta x_{-}\Big ( \tau + \frac{g-1}{gd}\text{ln}(\frac{1-ge^{-d\tau}}{1-g}) \Big ) \\
 &= i(r-q)u\tau + \frac{\kappa \theta}{\xi ^2}\Big ( (\beta-d)\tau - 2\text{ln}(\frac{1-ge^{-d\tau}}{1-g}) \Big )
 \end{aligned}
 $$
 
-### Gil-Pelaez theorem
+### Gil-Peláez theorem
 
-$\phi(u) = E[e^{iuX_T} \vert X_0, v_0] = f(X_0, v_0, \tau=T)$
+European call option with maturity $T$ and strike $K$:
+
+$$
+\begin{aligned}
+C(T, K) 
+&= e^{-rT}E^{\mathcal Q}[(S_T - K) \cdot 1_{S_T > K}] \\
+&= e^{-rT}E^{\mathcal Q}[ S_T \cdot 1_{S_T > K}] - K e^{-rT} \underbrace{E^{\mathcal Q}[1_{S_T > K}]}_{P_2} \\
+&= S_0e^{-qT}\underbrace{E^{\mathcal Q^S}[ 1_{S_T > K}]}_{P_1} - K e^{-rT} P_2 \\
+&= S_0e^{-qT} P_1 - K e^{-rT} P_2
+\end{aligned}
+$$
+
+Define $x_T = \text{ln}(S_T)$ and $k = \text{ln}(K)$:
+
+$$
+\begin{aligned}
+1_{S_T > K} &= 1_{x_T > k} = \frac{1}{2} + \frac{1}{2}\text{sgn}(x_T-k)
+\end{aligned}
+$$
+
+Dirichlet integral:
+
+$$
+I = \int_0^{+\infty} \frac{\text{sin}(ux)}{u} du = \frac{\pi}{2}\text{sgn}(x)
+$$
+
+Note: 
+
+$$
+\begin{aligned}
+\int_0^{+\infty} \frac{\text{sin}t}{t} \, dt 
+&= \int_0^{+\infty}\int_0^{+\infty} e^{-st} \text{sin}t  \,ds \, dt \\
+&= \int_0^{\infty} \int_0^{\infty} \frac{e^{-t(s-i)} - e^{-t(s+i)}}{2i} \, dt \,ds \\
+&= \int_0^{\infty} \frac{1}{1+s^2} \,  ds = \frac{\pi}{2}
+\end{aligned}
+$$
+
+Calculate $P_2$ first:
+
+$$
+\begin{aligned}
+P_2 
+&= E^{\mathcal Q}[1_{S_T > K}] = \frac{1}{2} + \frac{1}{\pi} E^{\mathcal Q}[\text{sgn}(x_T-k)] \\
+&= \frac{1}{2} + \frac{1}{\pi} E^{\mathcal Q}[\int_0^{\infty}\frac{\text{sin}\big (u(x_T-k) \big)}{u} \, du] \\
+&=\frac{1}{2} + \frac{1}{\pi} E^{\mathcal Q} [\int_0^{\infty} \text{Re}(\frac{e^{iu(x_T-k)}}{iu}) \, du] \\
+&=\frac{1}{2} + \frac{1}{\pi} \int_0^{\infty} \text{Re}(\frac{e^{-iuk} E^{\mathcal Q} [e^{iux_T}] }{iu}) \, du
+\end{aligned}
+$$
+
+Heston characteristic function, $\phi(u) 
+= E^{\mathcal{Q}}[e^{iuX_T} \vert X_0, v_0] = f(X_0, v_0, \tau=T) = e^{C(T,u)+D(T,u)v_0+iuX_0}$
+
+$$
+\begin{aligned}
+P_2
+&= \frac{1}{2} + \frac{1}{\pi} \int_0^{\infty} \text{Re}(\frac{e^{-iuk} \phi(u)}{iu}) \, du
+\end{aligned}
+$$
+
+For $P_1$:
+
+$$
+\begin{aligned}
+\phi ^S (u) 
+&= E^{\mathcal Q^S}[e^{iux_T}] \\
+&= E^{\mathcal Q}[\frac{S_T}{E^{\mathcal Q}[S_T]}e^{iux_T}] = E^{\mathcal Q}[\frac{e^{x_T}}{E^{\mathcal Q}[e^{x_T}]}e^{iux_T}]\\
+&= \frac{E^{\mathcal Q}[e^{ix_T(u-i)}]}{E^{\mathcal Q}[e^{i(-i)x_T}]} = \frac{\phi(u-i)}{\phi(-i)} \\
+P_1
+&= \frac{1}{2} + \frac{1}{\pi} \int_0^{\infty} \text{Re}(\frac{e^{-iuk} \, \phi(u-i)}{iu \, \phi(-i)}) \, du
+\end{aligned}
+$$
 
 ## Dupire local volatility
 
@@ -634,7 +708,7 @@ $$
 \end{aligned}
 $$
 
-Only when \(\theta = \frac{1}{2}\), error is at $\mathcal{O}(\Delta \tau^2)$
+Only when $\theta = \frac{1}{2}$, error is at $\mathcal{O}(\Delta \tau^2)$
 ### Heston model
 It can also be applied to solve Heston PDE.
 

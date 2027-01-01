@@ -86,6 +86,7 @@ add_executable(run_tests tests/test_margrabe.cpp
 	tests/test_heston_slv.cpp
 	tests/test_heston_autocall.cpp
 	tests/test_heston_analytic.cpp
+	tests/test_impliedVol.cpp
 )
 
 target_link_libraries(run_tests PRIVATE pricer_core GTest::gtest_main)

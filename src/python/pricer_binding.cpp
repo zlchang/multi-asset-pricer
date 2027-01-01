@@ -208,19 +208,20 @@ NB_MODULE(pricer_ext, m) {
          nb::call_guard<nb::gil_scoped_release>());
 
 	//MathUtils
-	nb::class_<MathUtils>(m, "MathUtils")
-    .def_static("compute_cholesky", &MathUtils::computeCholesky, "corr_matrix"_a)
-    .def_static("norm_cdf", &MathUtils::normCDF, "x"_a)
-    .def_static("inverse_norm_cdf", &MathUtils::inverseNormCDF, "p"_a)
-    .def_static("analytical_margrabe", &MathUtils::analyticalMargrabe,
-                "s1"_a, "s2"_a, "q1"_a, "q2"_a,
-                "sigma1"_a, "sigma2"_a, "rho"_a, "T"_a)
-    .def_static("analytical_geometric_basket_call", &MathUtils::analyticalGeometricBasketCall,
+	nb::module_ math_mod = m.def_submodule("MathUtils", "Mathematical and statistical utilities")
+		.def("compute_cholesky", &pricer::MathUtils::computeCholesky, "corr_matrix"_a)
+		.def("norm_pdf", &pricer::MathUtils::normPDF<double>, "x"_a)
+		.def("norm_cdf", &pricer::MathUtils::normCDF<double>, "x"_a)
+		.def("inverse_norm_cdf", &pricer::MathUtils::inverseNormCDF<double>, "p"_a)
+		.def("analytical_margrabe", &pricer::MathUtils::analyticalMargrabe,
+					"s1"_a, "s2"_a, "q1"_a, "q2"_a,
+					"sigma1"_a, "sigma2"_a, "rho"_a, "T"_a)
+		.def("analytical_geometric_basket_call", &pricer::MathUtils::analyticalGeometricBasketCall,
                 "spots"_a, "dividends"_a, "vols"_a, "corr"_a,
                 "r"_a, "strike"_a, "T"_a)
-    .def_static("summarize_scalar", &MathUtils::summarizeScalar, "vals"_a)
-    .def_static("summarize_vector", &MathUtils::summarizeVector, "d"_a, "vecs"_a)
-    .def_static("linear_slope", &MathUtils::linearSlope, "x"_a, "y"_a);
+		.def("summarize_scalar", &pricer::MathUtils::summarizeScalar, "vals"_a)
+		.def("summarize_vector", &pricer::MathUtils::summarizeVector, "d"_a, "vecs"_a)
+		.def("linear_slope", &pricer::MathUtils::linearSlope, "x"_a, "y"_a);
 
 	    // 1. MCResult struct
     nb::class_<MCResult>(m, "MCResult")
